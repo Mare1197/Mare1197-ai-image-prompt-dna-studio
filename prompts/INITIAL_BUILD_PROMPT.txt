@@ -1,0 +1,501 @@
+You are a senior product designer and full-stack engineer. Build a production-quality responsive web application called **AI Image Generation Command Center**.
+
+Use a modern React-based stack with TypeScript, a component library with accessible primitives, utility-first styling, a lightweight state store, and a local-first persistence layer such as IndexedDB. Keep AI providers, image providers, storage, and voice providers behind adapters so they can be replaced later.
+
+Do not create a node-based interface. Do not expose sampler or scheduler controls. Do not include automatic AI best-image selection. Do not run agents automatically on every keystroke. Do not hide the final prompt. Do not use always-on microphone listening.
+
+## Product goal
+
+Create a dark-mode-first creative studio for generating, improving, varying, organizing, tracing, and reusing AI image work. It should feel calm, fast, and understandable while still supporting advanced one-hand workflows, deep history, references, presets, and optional AI agents.
+
+## Main layout
+
+Build one primary Studio page with resizable panels:
+
+- left panel: modifier tags, style library, presets, references
+- center: resizable auto-growing prompt box, final prompt preview, generation actions, current image or batch
+- right panel: history or asset context
+- floating pinnable chat button and chat window
+- settings as a resizable modal, never a separate page
+
+Remember panel sizes per project. Add Reset Layout, layout presets, Focus Mode, and dark mode.
+
+## Prompt box
+
+The prompt box must auto-grow, remain manually resizable, and keep its text after generation by default.
+
+Show compact chips for the active settings. Use one hidden More menu containing only:
+
+- batch number
+- aspect ratio
+- quality
+- references
+
+Default aspect ratio is 16:9 landscape. Do not put styles in the More menu.
+
+Always show the exact final prompt before generation in a read-only preview with Copy, Expand, and Compare actions.
+
+Add these explicit actions:
+
+- Generate Image
+- Improve Prompt
+- Generate Prompt
+- Variations
+- Merge Tags
+- Clear
+
+Improve Prompt must preserve the original, show a before-and-after diff, explain changes, and offer Accept, Reject, Copy, Edit, and Save as preset.
+
+Generate Prompt creates text only and opens a preserve-control popover. Preserve fields include subject, character identity, car/product identity, style, camera, composition, lighting, color palette, references, background, locked tags, and custom details.
+
+Use three preserve states:
+
+- Preserve
+- Flexible
+- Regenerate
+
+Support left click for Regenerate, right click for Preserve, and middle click or a cycle control for Flexible. Make state colors and icons obvious. Include Preserve All, Set All Flexible, and Regenerate All.
+
+## Modifier tags
+
+Create collapsible modifier sections for subject, character, car/product, camera, lens, composition, lighting, color, material, environment, background, mood, realism, abstraction, effects, and negative modifiers.
+
+Tags are clickable chips. Users can lock tags. Locked tags cannot be removed by agents or variation profiles.
+
+Merge Tags combines the original prompt and selected tags into a previewed final prompt. Do not replace the original until accepted.
+
+Add an optional local rule engine that turns conflicts red but never auto-fixes them. Allow users to continue with strange or conflicting combinations.
+
+## Styles
+
+Put Realistic and Abstract prominently at the top. Anime may be included. Do not make watercolor, black-and-white, pencil drawing, or generic hand-drawn styles primary defaults.
+
+Allow multiple active styles.
+
+Add Preserve Identity toggles for character, car/product, background, and selected subjects. When enabled, identity remains recognizable and mostly realistic. Show an optional style selector per preserved subject.
+
+## Variation system
+
+Create a dedicated variation panel.
+
+Include starter profiles such as Cinematic, Minimal, Different Camera, Different Lighting, New Environment, Stronger Realism, More Abstract, Only Core Idea, Safe Iteration, and Creative Exploration.
+
+Users can create custom profiles containing:
+
+- name
+- color
+- icon
+- custom instructions
+- tags
+- preserve rules
+- flexible rules
+- regenerate rules
+- reference behavior
+- optional style
+- version history
+
+Allow multiple profiles at once. Show active profiles as compact colored chips or cards. Allow drag-to-reorder priority. Warn on conflicts but do not auto-change anything. Allow saving groups of profiles.
+
+## References and analysis
+
+Every uploaded image becomes a first-class asset and is saved to history.
+
+For each reference, require an intent selected from:
+
+- style
+- character identity
+- car/product identity
+- pose
+- composition
+- camera angle
+- lighting
+- color palette
+- background
+- texture
+- material
+- selected detail
+- general inspiration
+
+Allow cropping or masking a selected region.
+
+Image analysis is an explicit action. Analyze subjects, style, lighting, camera, colors, materials, background, text, and useful details. Then show grouped findings with toggles so the user chooses what to keep, change, or treat flexibly. Never auto-apply analysis.
+
+Show reference chips beside the prompt. Clicking a chip opens full preview, intent, selected area, analysis, usage, and history.
+
+Add Clone This Run to load prompt, final prompt, tags, locked tags, references, reference intent, aspect ratio, quality, batch size, styles, variation profiles, and preserve rules. Never overwrite the current prompt without confirmation.
+
+## Presets and assets
+
+Create a unified Asset Library with:
+
+- Characters
+- Cars and products
+- Styles
+- Scenes
+- Backgrounds
+- Lighting
+- Camera setups
+- Prompt blocks
+- Variation profiles
+- Recipes
+- Templates
+- Uploaded images
+
+Each asset card shows thumbnail, name, tags, style metadata, created time, modified time, usage count, and favorite state.
+
+After a one- or two-second hover, show a compact preview card. Clicking opens a focused editor in a full-screen overlay, large modal, or dedicated editor view with breadcrumbs. From the editor, users can jump back to the Studio, open related chat, open history, or show relationships.
+
+Add preset dependency preview. When a preset changes, show every project, prompt, recipe, or batch that uses it and offer:
+
+- update everywhere
+- update selected uses
+- update only this project
+- save as new version
+- leave existing uses unchanged
+
+Add aliases, recipe builder, reusable selection sets, reusable prompt blocks, and project templates.
+
+## Batch viewer
+
+Treat each batch as a permanent first-class asset.
+
+Clicking a history thumbnail opens a full batch preview with:
+
+- large active image
+- short prompt preview
+- full prompt
+- all thumbnails
+- references used
+- settings
+- source lineage
+- toolbar
+
+Toolbar actions:
+
+- Download image
+- Download whole batch
+- Variate
+- Add as reference
+- Add to prompt
+- Copy prompt
+- Save as preset
+- Save as style
+- Favorite
+- Compare
+- Open history
+- Jump to chat
+
+Use one horizontal thumbnail rail:
+
+- current batch thumbnails first
+- thin separator
+- small representative tiles for other batches
+
+Within a batch, support looping left and right arrow-key navigation, mobile swipe, and invisible left/right mouse click zones. Do not show arrows or shading. The cursor may change to a left or right arrow.
+
+Use a narrow outer gutter to close enlarged mode.
+
+Add manual compare for two to four images, synchronized zoom and pan, favorite/reject/final states, and a split-slider visual diff. Do not auto-pick the best image.
+
+## History and lineage
+
+History cards are collapsible and show:
+
+- thumbnail
+- generated name
+- first prompt line
+- date and time
+- style
+- tags
+- badges such as Draft, Improved, Variation, Used as reference, Uploaded, Generated
+- three-dot menu
+- expand chevron
+
+Save prompts even when no image is generated.
+
+Expanded cards show full prompt, final prompt, source prompt, diff, references, reference intent, profiles, settings, tags, locked tags, related chat, timestamps, duration, lineage, and item timeline.
+
+Add actions:
+
+- Copy prompt
+- Clone run
+- Save as preset
+- Save as style
+- Add as reference
+- Download
+- Batch download
+- Variate
+- Compare
+- Favorite
+- Add to collection
+- Jump to chat
+- Open full details
+
+Create an item timeline with events such as Created, Improved, Variation applied, Used as reference, Added to project, Preset updated. Clicking an event can jump, compare, restore, or open the related chat.
+
+Track decision history so users can see why an item changed, not only what changed.
+
+## Chat and live voice
+
+Use a small floating chat button. Clicking opens a resizable chat window with:
+
+- text chat
+- Start Live Voice
+- Stop Live Voice
+- pin toggle
+- minimize
+- conversation selector
+
+When pinned, clicking outside does not close it.
+
+Voice must be explicit start/stop, not always-on. Show a transcript.
+
+The assistant can read the current prompt, final prompt, tags, locked tags, references, reference intent, styles, active variation profiles, selected images, current batch, project, and visible history item.
+
+Inside chat, show a compact context card with active profiles, preserve rules, locked tags, references, and batch settings.
+
+Save chat history with title, date, project, linked prompts, images, batches, presets, references, agent actions, and duration.
+
+Add bidirectional deep links:
+
+- asset → exact chat message
+- chat message → exact asset or Studio state
+
+For long chats, add a thin vertical marker timeline. Use colored ticks for chat messages, prompts, improved prompts, variations, generated images, references, presets, agent actions, and decisions. Clicking a tick jumps to that point. Allow multi-select marker filters.
+
+## Agents
+
+Agents are on-demand only and outputs are cached.
+
+Use deterministic local logic for duplicate detection, simple conflicts, preset expansion, and basic metadata.
+
+Use lightweight agents for names, tags, categories, and summaries.
+
+Deep analysis must require an explicit action and confirmation.
+
+Include:
+
+- Prompt Architect
+- Preflight Checker
+- Variation Agents
+- Consistency Agent
+- Image Review and Fix Suggestions
+- Image Analysis Agent
+
+Never allow an agent to silently overwrite an asset.
+
+Before costly or persistent actions, show scope and confirmation.
+
+When an agent changes something, show a diff and offer Accept, Reject, Edit, Apply to selected, or Save as new version.
+
+Add an agent activity log with agent name, time, input, model/provider, estimated cost, output, accepted/rejected state, and resulting assets.
+
+## Search, filters, and relationships
+
+Add global exact and semantic search across all first-class assets.
+
+Use universal multi-select filters with Match Any and Match All. Show active filters as removable chips. Allow saved filters and saved searches.
+
+Collections can contain mixed asset types. Smart collections update automatically from rules.
+
+Add favorites with notes.
+
+Add a relationship explorer that shows source, parent, children, project, chat, references, presets, batches, variations, and uses.
+
+Add rule-based health indicators for missing references, broken links, outdated preset versions, unused presets, duplicate tags, and unresolved dependencies.
+
+## Radial menus and shortcuts
+
+Create context-sensitive radial menus.
+
+Image radial actions:
+
+- Variate
+- Download
+- Add as reference
+- Save preset
+- Compare
+- Favorite
+- View prompt
+- Open history
+
+Prompt radial actions:
+
+- Generate image
+- Improve prompt
+- Generate prompt
+- Merge tags
+- Variations
+- Open tags
+- References
+- Save preset
+
+Limit to roughly six to eight slices.
+
+Allow binding to right click, middle click, mouse side buttons, single keys, and other mouse buttons. Do not require two-hand shortcuts.
+
+Shortcut capture mode records the exact pressed input. While capturing, suspend other app shortcuts. Esc cancels. Add configurable capture timeouts: 3, 5, 10 seconds, or never.
+
+When a radial or modal is active, suspend conflicting app shortcuts.
+
+Use lightweight SVG icons, optional labels, translucent high-contrast surfaces, a large dead zone, color-coded slices, and fast animation.
+
+The radial opens under the cursor, scales with browser zoom and display resolution, supports Small/Medium/Large/custom size, and updates live in settings.
+
+Gesture behavior:
+
+- hold bound input
+- move toward slice
+- release to activate
+- release in center to cancel
+- Esc to cancel
+- move beyond configurable outer radius to cancel
+
+Add a radial editor for reordering slices, changing icons and colors, hiding actions, and saving layouts for Image Review, Prompt Editing, and General Navigation.
+
+## Settings
+
+Settings must be a resizable modal, not a separate page.
+
+Add:
+
+- live settings
+- cancel-to-revert
+- categories
+- search
+- favorite settings
+- custom colors
+- icon choices
+- shortcut editor
+- radial editor
+- low memory mode
+- bandwidth saver
+- prefetch control
+- cache size
+- tooltip delay
+- layout settings
+
+## Performance
+
+Use:
+
+- lazy loading
+- virtualized lists
+- optimized thumbnail caching
+- selective prefetch
+- debounced input
+- compressed previews
+- local-first persistence
+- background workers where useful
+- unload inactive full-resolution viewers
+
+Add Low Memory Mode and Bandwidth Saver as separate settings.
+
+Detect slow connections and ask whether to enable Bandwidth Saver with:
+
+- Enable now
+- Always enable on slow connections
+- Never ask again
+
+Add a hideable performance monitor showing active downloads, cache size, memory estimate, queue, bandwidth mode, agent activity, and generation status.
+
+## Undo and safety
+
+Add global undo, version restore, dependency preview, review queue, and confirmation for destructive or expensive actions.
+
+No important change should be irreversible.
+
+## Additional productivity
+
+Add:
+
+- workspace snapshots
+- work sessions
+- workspace notes
+- prompt playground
+- scratchpad
+- workflow macros
+- project branching
+- pinned context
+- project goal memory
+- review mode
+- universal inspector
+- progressive disclosure
+- saved layouts
+- saved searches
+- smart collections
+- relationship explorer
+
+## First-class asset rule
+
+Prompts, images, batches, references, presets, styles, templates, characters, cars/products, chats, recipes, variation profiles, projects, and work sessions must all share:
+
+- Open
+- Edit
+- Duplicate
+- Favorite
+- Tag
+- Add to collection
+- Show history
+- Show relationships
+- Jump to chat
+- Export
+- Archive or delete
+- Metadata
+- Versions
+- Notes
+- Uses
+
+## Interaction quality
+
+Preserve the user's exact scroll position, layout, current selection, open batch, active prompt, and filters when opening and closing previews or editors.
+
+Every view should answer one question well:
+
+- Studio: What am I building now?
+- History: What happened?
+- Asset editor: What is this item and how is it used?
+- Chat: What did I ask and what changed?
+- Relationship view: Where did this come from and where did it go?
+- Settings: How should the app behave?
+
+## Implementation sequence
+
+First build the full responsive UI and local mock data with realistic interactions. Use provider adapters and mock AI/image/voice services so every workflow can be tested without API keys.
+
+Then implement:
+
+1. Studio shell and resizable panels
+2. Prompt composer and final prompt preview
+3. tags, styles, references, and preserve controls
+4. batch viewer and history
+5. asset library and focused editors
+6. filters, search, collections, and relationships
+7. chat and marker timeline
+8. radial menus and shortcut binding
+9. on-demand agents and caching
+10. performance modes and persistence
+
+## Final requirement
+
+Do not reduce this to a generic prompt form. The differentiator is the combination of:
+
+- transparent prompt construction
+- reference intent
+- reusable variation profiles
+- rich history and lineage
+- first-class assets
+- connected chat
+- one-hand radial workflows
+- local rule logic
+- optional on-demand agents
+- strong performance and adaptive connectivity
+
+Create a polished, coherent product where a user can always answer:
+
+- What is this?
+- Where did it come from?
+- Where is it used?
+- What changed?
+- Why did it change?
+- How can I reuse it?
