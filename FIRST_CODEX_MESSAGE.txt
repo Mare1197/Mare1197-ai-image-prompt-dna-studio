@@ -1,0 +1,18 @@
+Read AGENTS.md and every document it references.
+
+Do not implement code yet.
+
+Create PLANS.md containing:
+- recommended stack
+- repository architecture
+- typed first-class asset data model
+- provider adapter interfaces
+- route and component structure
+- persistence strategy
+- accessibility and performance strategy
+- testing strategy
+- phased vertical-slice implementation plan
+- technical risks
+- acceptance criteria for Phase 1
+
+Call out contradictions or expensive requirements rather than silently changing them.
