@@ -6,19 +6,21 @@ Before planning or implementing significant work, read:
 
 1. `docs/PRODUCT_SPEC.md` — authoritative requirements and acceptance criteria.
 2. `docs/DIAGRAMS.md` — architecture, workflows, states, and relationships.
-3. `prompts/INITIAL_BUILD_PROMPT.txt` — initial implementation direction.
+3. `docs/DESIGN_DIRECTION.md` — prompt-dock layout, color system, and overlay behavior.
+4. `prompts/INITIAL_BUILD_PROMPT.txt` — initial implementation direction.
 
 If instructions conflict, use this priority:
 
 1. The user's latest instruction
 2. `docs/PRODUCT_SPEC.md`
 3. `docs/DIAGRAMS.md`
-4. `prompts/INITIAL_BUILD_PROMPT.txt`
+4. `docs/DESIGN_DIRECTION.md`
+5. `prompts/INITIAL_BUILD_PROMPT.txt`
 
 ## Non-negotiable product rules
 
-- Do not implement node-based workflows.
-- Do not expose sampler or scheduler controls.
+- Allow optional simple node workflows only: Prompt, References, Context/Style, Generate, and Results. Keep them separate from the default Studio, automatically laid out, and paired with an accessible ordered-list editor.
+- Do not expose sampler, scheduler, execution-schedule, raw model parameter, pixel-size, or quality controls. Users choose named presets only: Square (1:1), Portrait (4:5), Story (9:16), or Landscape (16:9).
 - Do not automatically select a “best” generated image.
 - Do not run AI agents automatically on each keystroke.
 - Never silently overwrite the user's original prompt.
@@ -26,7 +28,7 @@ If instructions conflict, use this priority:
 - Persistent or expensive AI actions require explicit user confirmation.
 - Keep agent outputs reviewable, reversible, and cached.
 - Preserve scroll position, layout, selection, filters, and active work.
-- Prefer mock provider adapters before connecting paid APIs.
+- Production generation uses runtime-verified hosted providers behind adapters. MSW and recorded fixtures may mock network responses only in tests; production UI never offers mock generation.
 - Treat prompts, images, batches, references, presets, templates, styles, characters, cars/products, chats, recipes, projects, and variation profiles as first-class assets with consistent history, metadata, actions, and links.
 
 ## Development workflow
@@ -47,9 +49,9 @@ Do not claim completion unless the relevant checks pass.
 
 ## Product phases
 
-1. Studio shell and responsive layout
-2. Prompt composer and final-prompt transparency
-3. Tags, styles, references, and preserve controls
+1. Prompt-centered Studio shell, overlays, and responsive layout
+2. Prompt composer, final-prompt transparency, and hosted-provider preparation
+3. Simple workflow recipes, tags, styles, references, and preserve controls
 4. Batch viewer and rich history
 5. Asset library and focused asset editors
 6. Search, filters, collections, and relationships

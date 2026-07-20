@@ -6,6 +6,8 @@
 flowchart LR
     U[User] --> S[Studio]
     S --> P[Prompt Composer]
+    P --> PD[Prompt Dock and attached controls]
+    PD --> PO[Popovers and overlays]
     S --> T[Modifier Tags]
     S --> R[References]
     S --> V[Variation Profiles]
@@ -25,6 +27,47 @@ flowchart LR
     PR --> H
     PR --> C
     ST[Settings Modal] -. live configuration .-> S
+    WF[Optional simple workflow] --> P
+    WF --> R
+    WF --> G
+```
+
+## Prompt Dock Settings Layers
+
+```mermaid
+flowchart TD
+    D[Prompt dock] --> M[Model popover]
+    D --> A[Add images]
+    A --> U[Upload choice]
+    A --> L[Asset-library modal]
+    D --> Z[Preset-size popover]
+    Z --> S[Square 1:1]
+    Z --> P[Portrait 4:5]
+    Z --> T[Story 9:16]
+    Z --> W[Landscape 16:9]
+    D --> C[Context side sheet]
+    D --> E[Element collections modal]
+    D --> G[Generate]
+    M --> X[Escape or outside click closes and restores focus]
+    Z --> X
+    L --> Y[Escape or close button closes and restores focus]
+    C --> Y
+    E --> Y
+```
+
+## Optional Simple Workflow
+
+```mermaid
+flowchart LR
+    P[Prompt] --> R[References]
+    R --> C[Context or Style]
+    C --> G[Generate]
+    G --> O[Results]
+    L[Accessible ordered-list editor] -. mirrors .-> P
+    L -. mirrors .-> R
+    L -. mirrors .-> C
+    L -. mirrors .-> G
+    L -. mirrors .-> O
 ```
 
 ## Main Creation Workflow — Swimlane

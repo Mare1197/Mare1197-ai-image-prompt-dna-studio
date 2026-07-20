@@ -2,7 +2,7 @@
 
 ## 1. Product Summary
 
-Build a **clean, dark-mode-first AI image generation command center** for people who want powerful prompting, references, reusable assets, history, and assisted workflows without node graphs or low-level diffusion controls.
+Build a **clean, dark-mode-first AI image generation command center** for people who want powerful prompting, references, reusable assets, history, and assisted workflows without low-level diffusion controls. The default experience is prompt-first; optional recipes may use a deliberately simple semantic node workflow.
 
 The product should feel like a calm creative studio rather than a technical cockpit.
 
@@ -22,8 +22,8 @@ The product should feel like a calm creative studio rather than a technical cock
 ### 2.1 Studio first
 The main Studio contains everything needed for active creation. Asset management opens in focused editors only when a user intentionally opens an asset.
 
-### 2.2 No node graphs
-Do not use node-based workflows. The interface must remain understandable to a beginner.
+### 2.2 Optional simple node workflows
+The default Studio must remain understandable to a beginner and never require a node editor. A separate optional workflow surface may use only Prompt, References, Context/Style, Generate, and Results nodes. It must be automatically laid out, have a keyboard/screen-reader ordered-list equivalent, and never expose arbitrary nodes, sampler graphs, schedulers, execution schedules, or raw provider plumbing.
 
 ### 2.3 No sampler or scheduler controls
 Do not expose samplers, schedulers, denoise internals, or similarly technical diffusion settings.
@@ -111,7 +111,7 @@ A snapshot includes:
 - references and reference intent
 - active variation profiles
 - style selections
-- quality, aspect ratio, and batch size
+- named preset size, output count, and batch state
 - currently selected image or batch
 - chat pin state
 
@@ -155,34 +155,16 @@ The prompt box expands automatically as text grows.
 - Include a separate Clear button.
 - Include an optional Clear after send setting.
 
-## 5.2 Compact prompt controls
-The prompt box shows only current selections as compact chips.
+## 5.2 Prompt dock and compact controls
+The prompt box is the primary Studio anchor. It contains a compact attached control row for Model, Add images, preset size, Context, Elements, and Generate. Controls remain visually and spatially attached to the prompt rather than being scattered across a permanent inspector.
 
-Examples:
+Short choices use anchored popovers. Asset browsing and element collections open as modal overlays; longer project instructions open as a right-side context sheet. Only one prompt setting layer may be open at a time.
 
-- `16:9`
-- `Batch 4`
-- `High quality`
-- `3 references`
+## 5.3 Preset size selection
+The only selectable sizes are **Square (1:1)**, **Portrait (4:5)**, **Story (9:16)**, and **Landscape (16:9)**. Landscape is the default. The user selects a named preset with an aspect-ratio silhouette; never show or accept raw pixel dimensions or quality tiers. Provider adapters privately map the preset to a supported request and record resolved output dimensions in provenance.
 
-All generation controls open from a single hidden menu.
-
-## 5.3 Single hidden generation menu
-Use one three-dot or More button rather than one button per setting.
-
-This menu contains only:
-
-- batch number
-- aspect ratio
-- generation quality
-- references
-
-Do not place style selection inside this menu.
-
-## 5.4 Default aspect ratio
-Default to **16:9 landscape**.
-
-The user can change it from the hidden menu, and the current choice remains visible as a chip.
+## 5.4 Prompt layers and dismissal
+Model choice is a small anchored single-select popover. Add images opens an upload choice then a searchable asset-library modal. Context opens a right-side sheet. Elements opens a collection modal. Non-destructive layers close with Escape, outside click, or a close control and restore focus to their trigger. Trap focus only in modal dialogs and sheets.
 
 ## 5.5 Final prompt preview
 Always show the exact final prompt that will be sent to the model.
@@ -652,8 +634,7 @@ Load all reusable generation settings from a historical run:
 - locked tags
 - references
 - reference intent
-- aspect ratio
-- quality
+- named preset size
 - batch size
 - style selections
 - variation profiles
@@ -772,12 +753,13 @@ A recipe may include:
 - style selections
 - variation profiles
 - preserve rules
-- quality
-- aspect ratio
+- named preset size
 - batch size
 - post-generation actions
 
 Recipes can be rerun in one action.
+
+Recipes may optionally be visualized as a small directed flow of approved semantic nodes: Prompt, References, Context/Style, Generate, and Results. The data model remains serializable and acyclic; low-level generation nodes are out of scope.
 
 ## 10.8 Reusable selection sets
 Save common selections such as:
@@ -806,7 +788,7 @@ A template may preload layouts, styles, agents, presets, filters, and references
 # 11. Image Generation and Batch Workflow
 
 ## 11.1 Batch generation
-Batch size is controlled from the single hidden generation menu.
+Output count is selected from the prompt dock only when the chosen provider and quota policy allow it. The prompt dock keeps the current named preset size visible.
 
 ## 11.2 Batch as a first-class asset
 A batch remains grouped permanently.
@@ -1737,9 +1719,12 @@ Advanced controls remain one click away and can be pinned if desired.
 
 Do not build or expose:
 
-- node graphs
+- technical or arbitrary node graphs; the approved simple semantic workflow is the sole exception
 - sampler controls
 - scheduler controls
+- execution schedules
+- raw pixel-size inputs
+- quality selectors
 - automatic AI calls on every keystroke
 - automatic AI selection of the best image
 - always-on microphone listening
@@ -1771,17 +1756,18 @@ Use those diagrams as implementation inputs. Do not treat them as decorative doc
 
 # 23. Suggested Build Order
 
-## Phase 1 — Studio shell
+## Phase 1 — Prompt-centered Studio shell
 
 - dark responsive layout
 - resizable panels
 - layout persistence and reset
 - auto-growing prompt box
-- hidden generation menu
+- prompt dock with anchored model and preset-size popovers
+- asset-library modal, context sheet, and element-collections modal
 - final prompt preview
 - style and tag panels
 - reference chips
-- mock batch viewer
+- real hosted-generation stage and result viewer
 - history cards
 - settings modal
 - floating pinnable chat shell
@@ -1840,7 +1826,7 @@ Use those diagrams as implementation inputs. Do not treat them as decorative doc
 
 The product is successful when:
 
-1. A beginner can create an image without seeing nodes, samplers, schedulers, or technical diffusion settings.
+1. A beginner can create an image without seeing a node workflow, samplers, schedulers, pixel dimensions, quality tiers, or technical diffusion settings.
 2. The exact final prompt is always visible before generation.
 3. No AI action happens without an explicit user action.
 4. Prompt improvement never destroys the original.
@@ -1858,6 +1844,9 @@ The product is successful when:
 16. The app remains usable on slow connections and low-memory devices.
 17. One-hand mouse workflows and radial menus are fully rebindable.
 18. All important changes can be undone, restored, or reviewed before applying.
+19. Model, references, preset size, context, and elements are opened from the prompt dock as anchored popovers or focused overlays; no permanent inspector is required for active generation.
+20. Size selection offers only Square (1:1), Portrait (4:5), Story (9:16), and Landscape (16:9); actual output dimensions are recorded after generation rather than exposed as a choice.
+21. Optional workflows use only the approved simple semantic nodes and always have a linear accessible equivalent.
 
 ---
 

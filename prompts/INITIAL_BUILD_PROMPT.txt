@@ -2,7 +2,7 @@ You are a senior product designer and full-stack engineer. Build a production-qu
 
 Use a modern React-based stack with TypeScript, a component library with accessible primitives, utility-first styling, a lightweight state store, and a local-first persistence layer such as IndexedDB. Keep AI providers, image providers, storage, and voice providers behind adapters so they can be replaced later.
 
-Do not create a node-based interface. Do not expose sampler or scheduler controls. Do not include automatic AI best-image selection. Do not run agents automatically on every keystroke. Do not hide the final prompt. Do not use always-on microphone listening.
+Keep the default Studio prompt-first. A separate optional workflow page may use only Prompt, References, Context/Style, Generate, and Results nodes with automatic layout and an accessible ordered-list equivalent. Do not expose sampler, scheduler, execution-schedule, raw provider parameters, pixel-size, or quality controls. Do not include automatic AI best-image selection. Do not run agents automatically on every keystroke. Do not hide the final prompt. Do not use always-on microphone listening.
 
 ## Product goal
 
@@ -10,11 +10,12 @@ Create a dark-mode-first creative studio for generating, improving, varying, org
 
 ## Main layout
 
-Build one primary Studio page with resizable panels:
+Build one primary Studio page around a centered prompt dock:
 
-- left panel: modifier tags, style library, presets, references
-- center: resizable auto-growing prompt box, final prompt preview, generation actions, current image or batch
-- right panel: history or asset context
+- compact left navigation
+- calm canvas for the current image or batch, plus optional recent-history rail
+- an auto-growing prompt dock with Model, Add images, preset size, Context, Elements, and Generate controls attached to it
+- Model and preset size as anchored popovers; Add images and Elements as focused modals; Context as a right-side sheet
 - floating pinnable chat button and chat window
 - settings as a resizable modal, never a separate page
 
@@ -24,14 +25,9 @@ Remember panel sizes per project. Add Reset Layout, layout presets, Focus Mode, 
 
 The prompt box must auto-grow, remain manually resizable, and keep its text after generation by default.
 
-Show compact chips for the active settings. Use one hidden More menu containing only:
+Show compact chips for active selections. Keep all generation settings attached to the prompt dock: Model, Add images, preset size, Context, and Elements. Use short anchored popovers for model and size, modal overlays for asset/element browsing, and a context side sheet for longer information. Do not use a permanent inspector.
 
-- batch number
-- aspect ratio
-- quality
-- references
-
-Default aspect ratio is 16:9 landscape. Do not put styles in the More menu.
+Provide only these visual named sizes: Square (1:1), Portrait (4:5), Story (9:16), and Landscape (16:9). Default to Landscape. Never show pixel dimensions or a quality control.
 
 Always show the exact final prompt before generation in a read-only preview with Copy, Expand, and Compare actions.
 
@@ -122,7 +118,7 @@ Image analysis is an explicit action. Analyze subjects, style, lighting, camera,
 
 Show reference chips beside the prompt. Clicking a chip opens full preview, intent, selected area, analysis, usage, and history.
 
-Add Clone This Run to load prompt, final prompt, tags, locked tags, references, reference intent, aspect ratio, quality, batch size, styles, variation profiles, and preserve rules. Never overwrite the current prompt without confirmation.
+Add Clone This Run to load prompt, final prompt, tags, locked tags, references, reference intent, named preset size, output count, styles, variation profiles, and preserve rules. Never overwrite the current prompt without confirmation.
 
 ## Presets and assets
 
@@ -461,7 +457,7 @@ Every view should answer one question well:
 
 ## Implementation sequence
 
-First build the full responsive UI and local mock data with realistic interactions. Use provider adapters and mock AI/image/voice services so every workflow can be tested without API keys.
+Build the full responsive UI with realistic local data for non-network screens. Production generation uses runtime-verified hosted adapters—Hugging Face Inference Providers and curated public Gradio Spaces—with user credentials kept server-side. Test fixtures and MSW may mock network responses only in tests; never offer mock generation in the production UI.
 
 Then implement:
 
