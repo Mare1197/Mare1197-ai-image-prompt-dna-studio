@@ -523,7 +523,7 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 
 ### Phase 1 — Local studio with real hosted generation
 
-- [ ] Scaffold the typed Next.js application, quality commands, compact app shell, and prompt-centered studio from an empty source tree.
+- [x] Scaffold the typed Next.js application, quality commands, compact app shell, and prompt-centered studio from an empty source tree. (2026-07-21: Task 1 foundation; `/studio` route, responsive empty stage/history rail/prompt dock, semantic tokens, and focused component test.)
 - [ ] Add the isolated project-local SkillOpt tooling hook without making application builds or runtime behavior depend on SkillOpt internals.
 - [ ] Implement the minimal asset/version/edge/event schema, Dexie database, OPFS object store, and migrations.
 - [ ] Implement the prompt dock, anchored model and preset-size popovers, reference picker modal, context sheet, element-collections modal, exact final-prompt preview, and confirmation policy.
