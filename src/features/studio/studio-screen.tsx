@@ -43,7 +43,7 @@ export function StudioScreen() {
             placeholder="Describe what you want to create…"
             rows={3}
           />
-          <div className="prompt-controls" aria-label="Prompt controls">
+          <div className="prompt-controls" role="group" aria-label="Prompt controls">
             <div className="prompt-control-group">
               <button className="dock-control" type="button">Model</button>
               <button className="dock-control" type="button">Add images</button>

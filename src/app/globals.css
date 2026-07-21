@@ -73,8 +73,8 @@ textarea:focus-visible {
 .primary-nav { display: grid; gap: 6px; margin-top: 42px; }
 .nav-item { display: flex; align-items: center; gap: 11px; border: 1px solid transparent; border-radius: 10px; padding: 10px; color: var(--muted); font-size: 0.9rem; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
 .nav-item:hover { border-color: var(--border); background: var(--surface-raised); color: var(--text); }
-.nav-item-active { border-color: rgb(32 213 207 / 0.4); background: rgb(32 213 207 / 0.12); color: var(--text); }
-.nav-item-active > span:first-child { color: var(--teal); }
+.nav-item-active { border-color: rgb(41 151 255 / 0.48); background: rgb(41 151 255 / 0.14); color: var(--text); }
+.nav-item-active > span:first-child { color: var(--blue); }
 .sidebar-footer { display: flex; margin-top: auto; padding: 10px; }
 
 .app-content { min-width: 0; flex: 1; }
@@ -97,7 +97,7 @@ h2 { font-size: 1rem; letter-spacing: -0.015em; }
 .stage-orbit { position: absolute; width: min(46vw, 470px); aspect-ratio: 1; border: 1px solid rgb(32 213 207 / 0.16); border-radius: 50%; box-shadow: 0 0 90px rgb(41 151 255 / 0.06), inset 0 0 70px rgb(32 213 207 / 0.04); }
 .stage-orbit::after { position: absolute; inset: 16%; border: 1px solid rgb(41 151 255 / 0.13); border-radius: inherit; content: ""; }
 .stage-empty-state { z-index: 1; max-width: 340px; padding: 24px; text-align: center; }
-.empty-mark { display: inline-grid; width: 46px; height: 46px; margin-bottom: 18px; place-items: center; border: 1px solid rgb(199 255 0 / 0.4); border-radius: 50%; color: var(--lime); background: rgb(199 255 0 / 0.07); }
+.empty-mark { display: inline-grid; width: 46px; height: 46px; margin-bottom: 18px; place-items: center; border: 1px solid rgb(32 213 207 / 0.4); border-radius: 50%; color: var(--teal); background: rgb(32 213 207 / 0.07); }
 .stage-empty-state .eyebrow { margin-bottom: 9px; color: var(--teal); }
 .stage-empty-state h2 { font-size: clamp(1.1rem, 2.2vw, 1.55rem); }
 .stage-empty-state p:last-child, .history-empty { margin-top: 10px; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
@@ -106,7 +106,7 @@ h2 { font-size: 1rem; letter-spacing: -0.015em; }
 .history-empty { padding-top: 16px; border-top: 1px solid var(--border); }
 
 .prompt-dock { width: min(100%, 980px); justify-self: center; border-radius: 16px; padding: 13px; }
-.prompt-dock textarea { display: block; width: 100%; min-height: 88px; resize: vertical; border: 0; border-radius: 10px; padding: 11px; outline: 0; background: transparent; color: var(--text); line-height: 1.45; }
+.prompt-dock textarea { display: block; width: 100%; min-height: 88px; resize: vertical; border: 0; border-radius: 10px; padding: 11px; background: transparent; color: var(--text); line-height: 1.45; }
 .prompt-dock textarea::placeholder { color: var(--muted); }
 .prompt-controls { padding-top: 12px; border-top: 1px solid var(--border); }
 .prompt-control-group { display: flex; flex-wrap: wrap; gap: 7px; }
