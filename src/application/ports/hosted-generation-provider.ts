@@ -78,6 +78,12 @@ export async function submitVerifiedGeneration(
   prompts: SubmissionPromptPair,
   signal: AbortSignal,
 ): Promise<SubmittedGeneration> {
+  if (provider.providerId !== prepared.endpoint.providerId) {
+    throw new SubmissionPromptMismatchError(
+      "Provider identity does not match the prepared endpoint",
+    );
+  }
+
   const verified = await verifyPreparedSubmission(prepared, prompts);
   return provider.submit(verified, signal);
 }

@@ -42,7 +42,9 @@ function preparedGeneration(): PreparedGeneration {
   };
 }
 
-function recordingProvider(): {
+function recordingProvider(
+  providerId = "provider-1" as ProviderId,
+): {
   provider: HostedGenerationProvider;
   submissions: () => number;
 } {
@@ -54,7 +56,7 @@ function recordingProvider(): {
     outputs: [],
   };
   const provider: HostedGenerationProvider = {
-    providerId: "provider-1" as ProviderId,
+    providerId,
     discover: async () => [],
     inspect: async (endpoint) => ({
       endpointId: endpoint.id,
@@ -135,6 +137,22 @@ describe("submitVerifiedGeneration", () => {
         new AbortController().signal,
       ),
     ).rejects.toThrow(/provider-bound prompt/i);
+    expect(submissions()).toBe(0);
+  });
+
+  it("rejects a provider that does not own the prepared endpoint", async () => {
+    const { provider, submissions } = recordingProvider(
+      "provider-2" as ProviderId,
+    );
+
+    await expect(
+      submitVerifiedGeneration(
+        provider,
+        preparedGeneration(),
+        { displayedText: exactPrompt, providerBoundText: exactPrompt },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/provider identity/i);
     expect(submissions()).toBe(0);
   });
 });

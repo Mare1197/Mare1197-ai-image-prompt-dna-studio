@@ -130,13 +130,19 @@ describe("DexieAssetRepository", () => {
   });
 
   it("stores version-aware edges and durable events", async () => {
+    const sourceAssetId = "asset-source" as AssetId;
+    const sourceVersionId = "version-source" as AssetVersionId;
+    await database.assetVersions.add({
+      ...promptVersion(sourceVersionId, 1, "Source"),
+      assetId: sourceAssetId,
+    });
     const edge: AssetEdge = {
       id: "edge-1",
       relation: "derivedFrom",
       fromAssetId: assetId,
       fromVersionId: version1Id,
-      toAssetId: "asset-source" as AssetId,
-      toVersionId: "version-source" as AssetVersionId,
+      toAssetId: sourceAssetId,
+      toVersionId: sourceVersionId,
       metadata: { reason: "manual edit" },
       createdAt: "2026-07-22T00:00:00.000Z",
     };
@@ -327,5 +333,108 @@ describe("DexieAssetRepository", () => {
       }),
     ).rejects.toThrow(/createdAt/i);
     await expect(repository.getVersion(version2Id)).resolves.toBeNull();
+  });
+
+  it("rejects dangling, foreign, and self parent versions atomically", async () => {
+    await repository.commitAssetMutation({
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [event("event-1", version1Id)],
+      edges: [],
+    });
+
+    const foreignAssetId = "asset-foreign" as AssetId;
+    const foreignVersionId = "version-foreign" as AssetVersionId;
+    await database.assetVersions.add({
+      ...promptVersion(foreignVersionId, 1, "Foreign"),
+      assetId: foreignAssetId,
+    });
+
+    for (const extraParentId of [
+      "version-dangling" as AssetVersionId,
+      foreignVersionId,
+      version2Id,
+    ]) {
+      await expect(
+        repository.commitAssetMutation({
+          head: {
+            ...promptHead(version2Id),
+            updatedAt: "2026-07-22T00:02:00.000Z",
+          },
+          version: promptVersion(version2Id, 2, "Invalid lineage", [
+            version1Id,
+            extraParentId,
+          ]),
+          events: [event(`event-parent-${extraParentId}`, version2Id)],
+          edges: [],
+        }),
+      ).rejects.toThrow(/parent/i);
+    }
+
+    await expect(repository.getHead(assetId)).resolves.toMatchObject({
+      currentVersionId: version1Id,
+    });
+    await expect(repository.getVersion(version2Id)).resolves.toBeNull();
+    await expect(repository.listEvents(assetId)).resolves.toHaveLength(1);
+  });
+
+  it("rejects dangling edge versions and rolls back the mutation", async () => {
+    await expect(
+      repository.commitAssetMutation({
+        head: promptHead(version1Id),
+        version: promptVersion(version1Id, 1, "Graphite studio"),
+        events: [event("event-edge-dangling", version1Id)],
+        edges: [
+          {
+            id: "edge-dangling",
+            relation: "derivedFrom",
+            fromAssetId: assetId,
+            fromVersionId: version1Id,
+            toAssetId: "asset-source" as AssetId,
+            toVersionId: "version-dangling" as AssetVersionId,
+            metadata: {},
+            createdAt: "2026-07-22T00:00:00.000Z",
+          },
+        ],
+      }),
+    ).rejects.toThrow(/edge version/i);
+
+    await expect(repository.getHead(assetId)).resolves.toBeNull();
+    await expect(repository.getVersion(version1Id)).resolves.toBeNull();
+    await expect(repository.listEvents(assetId)).resolves.toEqual([]);
+  });
+
+  it("rejects edge version and asset ownership mismatches atomically", async () => {
+    const actualOwnerId = "asset-actual-owner" as AssetId;
+    const claimedOwnerId = "asset-claimed-owner" as AssetId;
+    const targetVersionId = "version-target" as AssetVersionId;
+    await database.assetVersions.add({
+      ...promptVersion(targetVersionId, 1, "Target"),
+      assetId: actualOwnerId,
+    });
+
+    await expect(
+      repository.commitAssetMutation({
+        head: promptHead(version1Id),
+        version: promptVersion(version1Id, 1, "Graphite studio"),
+        events: [event("event-edge-owner", version1Id)],
+        edges: [
+          {
+            id: "edge-owner-mismatch",
+            relation: "derivedFrom",
+            fromAssetId: assetId,
+            fromVersionId: version1Id,
+            toAssetId: claimedOwnerId,
+            toVersionId: targetVersionId,
+            metadata: {},
+            createdAt: "2026-07-22T00:00:00.000Z",
+          },
+        ],
+      }),
+    ).rejects.toThrow(/ownership/i);
+
+    await expect(repository.getHead(assetId)).resolves.toBeNull();
+    await expect(repository.getVersion(version1Id)).resolves.toBeNull();
+    await expect(repository.listEvents(assetId)).resolves.toEqual([]);
   });
 });

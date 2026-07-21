@@ -67,6 +67,8 @@ export class DexieAssetRepository implements AssetRepository {
           }
         }
 
+        await validateLineageReferences(this.database, mutation);
+
         await this.database.assetVersions.add(mutation.version);
 
         if (mutation.edges.length > 0) {
@@ -113,6 +115,63 @@ export class DexieAssetRepository implements AssetRepository {
       .where("assetId")
       .equals(assetId)
       .sortBy("occurredAt");
+  }
+}
+
+async function validateLineageReferences(
+  database: LocalDatabase,
+  mutation: AssetMutation,
+): Promise<void> {
+  for (const parentVersionId of mutation.version.parentVersionIds) {
+    if (parentVersionId === mutation.version.id) {
+      throw new Error("Parent version cannot be the new version itself");
+    }
+
+    const parentVersion = await database.assetVersions.get(parentVersionId);
+    if (!parentVersion) {
+      throw new Error("Parent version does not exist");
+    }
+    if (parentVersion.assetId !== mutation.head.id) {
+      throw new Error("Parent version belongs to a different asset");
+    }
+  }
+
+  for (const edge of mutation.edges) {
+    await validateEdgeEndpoint(
+      database,
+      mutation,
+      edge.fromVersionId,
+      edge.fromAssetId,
+    );
+    await validateEdgeEndpoint(
+      database,
+      mutation,
+      edge.toVersionId,
+      edge.toAssetId,
+    );
+  }
+}
+
+async function validateEdgeEndpoint(
+  database: LocalDatabase,
+  mutation: AssetMutation,
+  versionId: AssetVersionId | null,
+  expectedAssetId: AssetId,
+): Promise<void> {
+  if (versionId === null) {
+    return;
+  }
+
+  const version =
+    versionId === mutation.version.id
+      ? mutation.version
+      : await database.assetVersions.get(versionId);
+
+  if (!version) {
+    throw new Error("Edge version does not exist");
+  }
+  if (version.assetId !== expectedAssetId) {
+    throw new Error("Edge version ownership does not match its asset endpoint");
   }
 }
 
