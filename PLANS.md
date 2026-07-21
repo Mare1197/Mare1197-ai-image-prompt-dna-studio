@@ -525,7 +525,7 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 
 - [x] Scaffold the typed Next.js application, quality commands, compact app shell, and prompt-centered studio from an empty source tree. (2026-07-21: Task 1 foundation; `/studio` route, responsive empty stage/history rail/prompt dock, semantic tokens, and focused component test.)
 - [ ] Add the isolated project-local SkillOpt tooling hook without making application builds or runtime behavior depend on SkillOpt internals.
-- [ ] Implement the minimal asset/version/edge/event schema, Dexie database, OPFS object store, and migrations.
+- [x] Implement the minimal asset/version/edge/event schema, Dexie database, OPFS object store, and migrations. (2026-07-22: Task 2 typed domain; exact-prompt SHA-256 invariant, generation lifecycle, Dexie v1 transactional repository, and content-addressed OPFS storage.)
 - [ ] Implement the prompt dock, anchored model and preset-size popovers, reference picker modal, context sheet, element-collections modal, exact final-prompt preview, and confirmation policy.
 - [ ] Implement Hugging Face OAuth, hosted Inference adapter, hosted Gradio Space adapter, and verified catalog UI.
 - [ ] Generate a real hosted image, validate/copy/hash it locally, create provenance, and show it in results/history.
