@@ -88,17 +88,115 @@ export interface LabeledAssetPayload {
   metadata: Record<string, JsonValue>;
 }
 
-export interface ChatPayload {
-  messages: JsonValue[];
-  citedVersionIds: AssetVersionId[];
-  proposals: JsonValue[];
+export type AssetReferenceRole =
+  | "style"
+  | "characterIdentity"
+  | "productIdentity"
+  | "pose"
+  | "composition"
+  | "cameraAngle"
+  | "lighting"
+  | "colorPalette"
+  | "background"
+  | "texture"
+  | "material"
+  | "selectedDetail"
+  | "generalInspiration";
+
+export type AssetSource =
+  | { kind: "local"; content: ContentRef }
+  | { kind: "generated"; imageVersionId: AssetVersionId }
+  | { kind: "external"; url: string; importedAt: IsoDateTime };
+
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
-export interface RecipePayload extends LabeledAssetPayload {
-  nodeKinds: Array<
-    "prompt" | "references" | "contextStyle" | "generate" | "results"
-  >;
-  edges: Array<{ from: number; to: number }>;
+export interface FocusPoint {
+  x: number;
+  y: number;
+}
+
+export interface ReusableVisualAssetPayload {
+  label: string;
+  description: string;
+  source: AssetSource;
+  crop: CropRect | null;
+  focus: FocusPoint | null;
+  roleConstraints: AssetReferenceRole[];
+  strength: {
+    minimum: number;
+    default: number;
+    maximum: number;
+  };
+  rights: {
+    license: string;
+    attribution: string | null;
+    usageNotes: string;
+  };
+}
+
+export interface ReusableAssetReferences {
+  promptVersionIds: AssetVersionId[];
+  referenceVersionIds: AssetVersionId[];
+  styleVersionIds: AssetVersionId[];
+}
+
+export interface NormalizedReusableControls {
+  presetSize: "square" | "portrait" | "story" | "landscape" | null;
+  outputCount: number | null;
+  variationStrength: number | null;
+  preserveAssetVersionIds: AssetVersionId[];
+}
+
+export interface ReusableGenerationAssetPayload extends LabeledAssetPayload {
+  normalizedControls: NormalizedReusableControls;
+  assetReferences: ReusableAssetReferences;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  text: string;
+  createdAt: IsoDateTime;
+  citedVersionIds: AssetVersionId[];
+}
+
+export interface ChatProposal {
+  id: string;
+  commandId: CommandId;
+  summary: string;
+  status: "pending" | "approved" | "rejected" | "applied" | "reverted";
+}
+
+export interface ChatApproval {
+  proposalId: string;
+  commandId: CommandId;
+  approvedBy: ActorRef;
+  approvedAt: IsoDateTime;
+}
+
+export interface ChatPayload {
+  messages: ChatMessage[];
+  proposals: ChatProposal[];
+  approvals: ChatApproval[];
+  appliedCommandIds: CommandId[];
+  revertedCommandIds: CommandId[];
+}
+
+export type RecipeNodeKind =
+  | "prompt"
+  | "references"
+  | "contextStyle"
+  | "generate"
+  | "results";
+
+export interface RecipePayload extends ReusableGenerationAssetPayload {
+  nodes: Array<{ id: string; kind: RecipeNodeKind }>;
+  edges: Array<{ fromNodeId: string; toNodeId: string }>;
 }
 
 export interface ProjectPayload extends LabeledAssetPayload {
@@ -128,46 +226,50 @@ export interface AssetPayloadByKind {
   promptBlock: PromptBlockPayload;
   image: ImagePayload;
   batch: BatchPayload;
-  reference: LabeledAssetPayload;
-  preset: LabeledAssetPayload;
-  style: LabeledAssetPayload;
-  template: LabeledAssetPayload;
-  character: LabeledAssetPayload;
-  product: LabeledAssetPayload;
+  reference: ReusableVisualAssetPayload;
+  preset: ReusableGenerationAssetPayload;
+  style: ReusableVisualAssetPayload;
+  template: ReusableGenerationAssetPayload;
+  character: ReusableVisualAssetPayload;
+  product: ReusableVisualAssetPayload;
   chat: ChatPayload;
   recipe: RecipePayload;
   project: ProjectPayload;
   workSession: WorkSessionPayload;
-  variationProfile: LabeledAssetPayload;
+  variationProfile: ReusableGenerationAssetPayload;
   workspaceSnapshot: WorkspaceSnapshotPayload;
   collection: CollectionPayload;
   note: NotePayload;
 }
 
-export interface AssetHead<K extends AssetKind = AssetKind> {
-  id: AssetId;
-  kind: K;
-  currentVersionId: AssetVersionId;
-  projectIds: ProjectId[];
-  title: string;
-  tags: string[];
-  createdAt: IsoDateTime;
-  updatedAt: IsoDateTime;
-  archivedAt: IsoDateTime | null;
-}
+export type AssetHead<K extends AssetKind = AssetKind> = K extends AssetKind
+  ? {
+      id: AssetId;
+      kind: K;
+      currentVersionId: AssetVersionId;
+      projectIds: ProjectId[];
+      title: string;
+      tags: string[];
+      createdAt: IsoDateTime;
+      updatedAt: IsoDateTime;
+      archivedAt: IsoDateTime | null;
+    }
+  : never;
 
-export interface AssetVersion<K extends AssetKind = AssetKind> {
-  id: AssetVersionId;
-  assetId: AssetId;
-  kind: K;
-  revision: number;
-  payload: AssetPayloadByKind[K];
-  contentRefs: ContentRef[];
-  parentVersionIds: AssetVersionId[];
-  changeReason: string;
-  actor: ActorRef;
-  createdAt: IsoDateTime;
-}
+export type AssetVersion<K extends AssetKind = AssetKind> = K extends AssetKind
+  ? {
+      id: AssetVersionId;
+      assetId: AssetId;
+      kind: K;
+      revision: number;
+      payload: AssetPayloadByKind[K];
+      contentRefs: ContentRef[];
+      parentVersionIds: AssetVersionId[];
+      changeReason: string;
+      actor: ActorRef;
+      createdAt: IsoDateTime;
+    }
+  : never;
 
 export type AssetRelation =
   | "derivedFrom"

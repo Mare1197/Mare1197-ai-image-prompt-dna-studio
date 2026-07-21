@@ -17,6 +17,7 @@ const actor: ActorRef = { type: "user", id: "local-user" };
 const assetId = "asset-prompt-1" as AssetId;
 const version1Id = "version-prompt-1" as AssetVersionId;
 const version2Id = "version-prompt-2" as AssetVersionId;
+const version3Id = "version-prompt-3" as AssetVersionId;
 
 function promptHead(currentVersionId: AssetVersionId): AssetHead<"prompt"> {
   return {
@@ -36,6 +37,7 @@ function promptVersion(
   id: AssetVersionId,
   revision: number,
   text: string,
+  parentVersionIds = revision === 1 ? [] : [version1Id],
 ): AssetVersion<"prompt"> {
   return {
     id,
@@ -50,7 +52,7 @@ function promptVersion(
       compositionMetadata: {},
     },
     contentRefs: [],
-    parentVersionIds: revision === 1 ? [] : [version1Id],
+    parentVersionIds,
     changeReason: revision === 1 ? "created" : "edited",
     actor,
     createdAt: `2026-07-22T00:0${revision}:00.000Z`,
@@ -166,5 +168,164 @@ describe("DexieAssetRepository", () => {
     await expect(repository.getHead(assetId)).resolves.toBeNull();
     await expect(repository.getVersion(version1Id)).resolves.toBeNull();
     await expect(repository.listEvents(assetId)).resolves.toEqual([]);
+  });
+
+  it("requires at least one event belonging to the asset and new version", async () => {
+    const missingEventMutation = {
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [],
+      edges: [],
+    };
+
+    await expect(
+      repository.commitAssetMutation(missingEventMutation),
+    ).rejects.toThrow(/event/i);
+    await expect(repository.getHead(assetId)).resolves.toBeNull();
+
+    await expect(
+      repository.commitAssetMutation({
+        ...missingEventMutation,
+        events: [
+          {
+            ...event("event-unrelated", version1Id),
+            assetId: "asset-other" as AssetId,
+            affectedVersionIds: ["version-other" as AssetVersionId],
+          },
+        ],
+      }),
+    ).rejects.toThrow(/event/i);
+    await expect(repository.getVersion(version1Id)).resolves.toBeNull();
+  });
+
+  it("rejects edges unrelated to the mutated asset", async () => {
+    await expect(
+      repository.commitAssetMutation({
+        head: promptHead(version1Id),
+        version: promptVersion(version1Id, 1, "Graphite studio"),
+        events: [event("event-1", version1Id)],
+        edges: [
+          {
+            id: "edge-unrelated",
+            relation: "derivedFrom",
+            fromAssetId: "asset-other-1" as AssetId,
+            fromVersionId: null,
+            toAssetId: "asset-other-2" as AssetId,
+            toVersionId: null,
+            metadata: {},
+            createdAt: "2026-07-22T00:00:00.000Z",
+          },
+        ],
+      }),
+    ).rejects.toThrow(/edge/i);
+
+    await expect(repository.getHead(assetId)).resolves.toBeNull();
+  });
+
+  it("enforces first-revision and parent rules", async () => {
+    await expect(
+      repository.commitAssetMutation({
+        head: promptHead(version2Id),
+        version: promptVersion(version2Id, 2, "Invalid first revision", []),
+        events: [event("event-invalid-first", version2Id)],
+        edges: [],
+      }),
+    ).rejects.toThrow(/revision/i);
+
+    await repository.commitAssetMutation({
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [event("event-1", version1Id)],
+      edges: [],
+    });
+
+    await expect(
+      repository.commitAssetMutation({
+        head: { ...promptHead(version2Id), updatedAt: "2026-07-22T00:02:00.000Z" },
+        version: promptVersion(version2Id, 2, "Missing parent", []),
+        events: [event("event-missing-parent", version2Id)],
+        edges: [],
+      }),
+    ).rejects.toThrow(/parent/i);
+    await expect(repository.getVersion(version2Id)).resolves.toBeNull();
+  });
+
+  it("rejects duplicate revisions at the schema and repository boundary", async () => {
+    await repository.commitAssetMutation({
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [event("event-1", version1Id)],
+      edges: [],
+    });
+
+    await expect(
+      database.assetVersions.add(
+        promptVersion(version2Id, 1, "Duplicate revision", []),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      repository.commitAssetMutation({
+        head: { ...promptHead(version2Id), updatedAt: "2026-07-22T00:02:00.000Z" },
+        version: promptVersion(version2Id, 1, "Duplicate revision", []),
+        events: [event("event-duplicate-revision", version2Id)],
+        edges: [],
+      }),
+    ).rejects.toThrow(/revision/i);
+    await expect(repository.getHead(assetId)).resolves.toMatchObject({
+      currentVersionId: version1Id,
+    });
+  });
+
+  it("rejects stale head writers without partial records", async () => {
+    await repository.commitAssetMutation({
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [event("event-1", version1Id)],
+      edges: [],
+    });
+    await repository.commitAssetMutation({
+      head: { ...promptHead(version2Id), updatedAt: "2026-07-22T00:02:00.000Z" },
+      version: promptVersion(version2Id, 2, "Current text"),
+      events: [event("event-2", version2Id)],
+      edges: [],
+    });
+
+    await expect(
+      repository.commitAssetMutation({
+        head: { ...promptHead(version3Id), updatedAt: "2026-07-22T00:01:30.000Z" },
+        version: promptVersion(version3Id, 3, "Stale write", [version2Id]),
+        events: [event("event-stale", version3Id)],
+        edges: [],
+      }),
+    ).rejects.toThrow(/stale/i);
+
+    await expect(repository.getHead(assetId)).resolves.toMatchObject({
+      currentVersionId: version2Id,
+    });
+    await expect(repository.getVersion(version3Id)).resolves.toBeNull();
+    await expect(repository.listEvents(assetId)).resolves.toHaveLength(2);
+  });
+
+  it("keeps existing head kind and creation time stable", async () => {
+    await repository.commitAssetMutation({
+      head: promptHead(version1Id),
+      version: promptVersion(version1Id, 1, "Graphite studio"),
+      events: [event("event-1", version1Id)],
+      edges: [],
+    });
+
+    await expect(
+      repository.commitAssetMutation({
+        head: {
+          ...promptHead(version2Id),
+          createdAt: "2026-07-22T00:01:00.000Z",
+          updatedAt: "2026-07-22T00:02:00.000Z",
+        },
+        version: promptVersion(version2Id, 2, "Changed creation time"),
+        events: [event("event-created-at", version2Id)],
+        edges: [],
+      }),
+    ).rejects.toThrow(/createdAt/i);
+    await expect(repository.getVersion(version2Id)).resolves.toBeNull();
   });
 });

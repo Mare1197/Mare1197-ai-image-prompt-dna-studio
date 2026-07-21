@@ -43,7 +43,7 @@ export class OpfsObjectStore implements ObjectStore {
       objectKey: `/objects/${prefix}/${fileName}`,
       mimeType: request.mimeType,
       byteLength: bytes.byteLength,
-    };
+    } as StoredObject;
   }
 
   async get(objectKey: string): Promise<Uint8Array | null> {

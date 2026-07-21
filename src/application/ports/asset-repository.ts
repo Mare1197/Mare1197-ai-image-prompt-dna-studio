@@ -3,16 +3,19 @@ import type {
   AssetEvent,
   AssetHead,
   AssetId,
+  AssetKind,
   AssetVersion,
   AssetVersionId,
 } from "@/domain/assets/types";
 
-export interface AssetMutation {
-  head: AssetHead;
-  version: AssetVersion;
-  edges: AssetEdge[];
-  events: AssetEvent[];
-}
+export type AssetMutation = {
+  [K in AssetKind]: {
+    head: AssetHead<K>;
+    version: AssetVersion<K>;
+    edges: AssetEdge[];
+    events: AssetEvent[];
+  };
+}[AssetKind];
 
 export interface AssetRepository {
   commitAssetMutation(mutation: AssetMutation): Promise<void>;

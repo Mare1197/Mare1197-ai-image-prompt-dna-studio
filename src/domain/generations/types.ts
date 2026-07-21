@@ -14,6 +14,12 @@ export type GenerationRunId = Brand<string, "GenerationRunId">;
 export type PreparedGenerationId = Brand<string, "PreparedGenerationId">;
 export type ProviderId = Brand<string, "ProviderId">;
 export type ProviderEndpointId = Brand<string, "ProviderEndpointId">;
+declare const storedObjectEvidence: unique symbol;
+declare const verifiedPreparedSubmission: unique symbol;
+
+export interface StoredObjectEvidence extends ContentRef {
+  readonly [storedObjectEvidence]: true;
+}
 
 export type GenerationStatus =
   | "draft"
@@ -112,25 +118,40 @@ export interface GenerationIntent {
 export interface PreparedGeneration {
   id: PreparedGenerationId;
   endpoint: ProviderEndpoint;
-  exactDisplayedPrompt: string;
-  exactDisplayedPromptSha256: string;
+  readonly exactDisplayedPrompt: string;
+  readonly exactDisplayedPromptSha256: string;
+  readonly providerBoundPrompt: string;
   normalizedControls: GenerationControls;
   providerPayloadSha256: string;
   confirmation: ConfirmationRequirement;
   expiresAt: IsoDateTime;
 }
 
+export type VerifiedPreparedSubmission = Readonly<PreparedGeneration> & {
+  readonly [verifiedPreparedSubmission]: true;
+};
+
 export interface SubmittedGeneration {
   runId: GenerationRunId;
   remoteJobId: string | null;
   status: "submitting" | "storing";
-  outputs: ContentRef[];
+  outputs: ValidatedRemoteOutput[];
+}
+
+export interface ValidatedRemoteOutput {
+  kind: "remote-output";
+  source:
+    | { kind: "url"; url: string }
+    | { kind: "inline-bytes"; bytes: Uint8Array };
+  mimeType: string;
+  byteLength: number | null;
+  providerSha256: string | null;
 }
 
 export interface GenerationProgress {
   status: "submitting" | "storing" | "failed" | "cancelled";
   progress: number | null;
-  outputs: ContentRef[];
+  outputs: ValidatedRemoteOutput[];
   error: GenerationError | null;
 }
 

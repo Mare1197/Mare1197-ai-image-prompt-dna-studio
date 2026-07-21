@@ -3,6 +3,8 @@ import {
   transitionGenerationStatus,
 } from "./state-machine";
 import type { GenerationStatus } from "./types";
+import type { ObjectStore } from "@/application/ports/object-store";
+import { OpfsObjectStore } from "@/infrastructure/local/opfs-object-store";
 
 describe("transitionGenerationStatus", () => {
   it("follows the successful generation lifecycle in order", () => {
@@ -12,7 +14,6 @@ describe("transitionGenerationStatus", () => {
       "confirming",
       "submitting",
       "storing",
-      "completed",
     ];
 
     for (let index = 0; index < lifecycle.length - 1; index += 1) {
@@ -44,6 +45,51 @@ describe("transitionGenerationStatus", () => {
     );
     expect(() => transitionGenerationStatus("storing", "cancelled")).toThrow(
       InvalidGenerationTransitionError,
+    );
+    expect(() => transitionGenerationStatus("storing", "completed")).toThrow(
+      /stored object/i,
+    );
+  });
+
+  it("completes only with non-empty evidence returned by ObjectStore.put", async () => {
+    const writable = { write: async () => undefined, close: async () => undefined };
+    const file = {
+      createWritable: async () => writable,
+    } as unknown as FileSystemFileHandle;
+    const directory = {
+      getDirectoryHandle: async () => directory,
+      getFileHandle: async () => file,
+    } as unknown as FileSystemDirectoryHandle;
+    const store: ObjectStore = new OpfsObjectStore(async () => directory);
+
+    const storedObject = await store.put({
+      bytes: new TextEncoder().encode("stored output"),
+      extension: "png",
+      mimeType: "image/png",
+    });
+
+    expect(
+      transitionGenerationStatus("storing", "completed", [storedObject]),
+    ).toBe("completed");
+  });
+
+  it("cannot complete when ObjectStore.put fails", async () => {
+    const store: ObjectStore = {
+      put: async () => {
+        throw new Error("storage full");
+      },
+      get: async () => null,
+    };
+
+    await expect(
+      store.put({
+        bytes: new Uint8Array([1]),
+        extension: "png",
+        mimeType: "image/png",
+      }),
+    ).rejects.toThrow("storage full");
+    expect(() => transitionGenerationStatus("storing", "completed")).toThrow(
+      /stored object/i,
     );
   });
 });

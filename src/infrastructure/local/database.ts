@@ -21,7 +21,7 @@ export class LocalDatabase extends Dexie {
     this.version(1).stores({
       assetHeads: "&id, kind, currentVersionId, *projectIds, updatedAt, archivedAt",
       assetVersions:
-        "&id, assetId, [assetId+revision], kind, createdAt, *parentVersionIds",
+        "&id, assetId, &[assetId+revision], kind, createdAt, *parentVersionIds",
       assetEdges:
         "&id, fromAssetId, toAssetId, relation, fromVersionId, toVersionId, createdAt",
       assetEvents:

@@ -16,14 +16,6 @@ export class DexieAssetRepository implements AssetRepository {
   constructor(private readonly database: LocalDatabase) {}
 
   async commitAssetMutation(mutation: AssetMutation): Promise<void> {
-    if (
-      mutation.head.id !== mutation.version.assetId ||
-      mutation.head.kind !== mutation.version.kind ||
-      mutation.head.currentVersionId !== mutation.version.id
-    ) {
-      throw new Error("Asset head must point to the committed version");
-    }
-
     await this.database.transaction(
       "rw",
       [
@@ -33,6 +25,48 @@ export class DexieAssetRepository implements AssetRepository {
         this.database.assetEvents,
       ],
       async () => {
+        validateMutationRecords(mutation);
+
+        const existingHead = await this.database.assetHeads.get(
+          mutation.head.id,
+        );
+
+        if (existingHead) {
+          if (existingHead.kind !== mutation.head.kind) {
+            throw new Error("Existing asset head kind cannot change");
+          }
+          if (existingHead.createdAt !== mutation.head.createdAt) {
+            throw new Error("Existing asset head createdAt cannot change");
+          }
+          if (mutation.head.updatedAt < existingHead.updatedAt) {
+            throw new Error("Stale asset head write rejected");
+          }
+
+          const currentVersion = await this.database.assetVersions.get(
+            existingHead.currentVersionId,
+          );
+          if (!currentVersion) {
+            throw new Error("Current asset version is missing");
+          }
+          if (mutation.version.revision !== currentVersion.revision + 1) {
+            throw new Error("Asset revision must progress exactly by one");
+          }
+          if (
+            !mutation.version.parentVersionIds.includes(
+              existingHead.currentVersionId,
+            )
+          ) {
+            throw new Error("New version parent must include the current head");
+          }
+        } else {
+          if (mutation.version.revision !== 1) {
+            throw new Error("First asset revision must be revision 1");
+          }
+          if (mutation.version.parentVersionIds.length !== 0) {
+            throw new Error("First asset revision cannot have a parent");
+          }
+        }
+
         await this.database.assetVersions.add(mutation.version);
 
         if (mutation.edges.length > 0) {
@@ -79,5 +113,36 @@ export class DexieAssetRepository implements AssetRepository {
       .where("assetId")
       .equals(assetId)
       .sortBy("occurredAt");
+  }
+}
+
+function validateMutationRecords(mutation: AssetMutation): void {
+  if (
+    mutation.head.id !== mutation.version.assetId ||
+    mutation.head.kind !== mutation.version.kind ||
+    mutation.head.currentVersionId !== mutation.version.id
+  ) {
+    throw new Error("Asset head must point to the committed version");
+  }
+
+  if (
+    mutation.events.length === 0 ||
+    mutation.events.some(
+      (event) =>
+        event.assetId !== mutation.head.id ||
+        !event.affectedVersionIds.includes(mutation.version.id),
+    )
+  ) {
+    throw new Error("Asset mutation requires a related version event");
+  }
+
+  if (
+    mutation.edges.some(
+      (edge) =>
+        edge.fromAssetId !== mutation.head.id &&
+        edge.toAssetId !== mutation.head.id,
+    )
+  ) {
+    throw new Error("Asset mutation edge must touch the mutated asset");
   }
 }
