@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import type { PromptLayer } from "../studio-store";
@@ -20,6 +20,10 @@ interface ElementCollectionsDialogProps {
   onOpenLayerChange: (layer: PromptLayer) => void;
 }
 
+function normalizeCollectionName(name: string) {
+  return name.normalize("NFKC").trim().toLowerCase();
+}
+
 export function ElementCollectionsDialog({
   openLayer,
   onOpenLayerChange,
@@ -27,6 +31,10 @@ export function ElementCollectionsDialog({
   const [creating, setCreating] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [collections, setCollections] = useState<string[]>([]);
+  const normalizedDraftName = normalizeCollectionName(draftName);
+  const isDuplicateName = normalizedDraftName.length > 0 && collections.some(
+    (collection) => normalizeCollectionName(collection) === normalizedDraftName,
+  );
 
   const cancelCreate = () => {
     setCreating(false);
@@ -35,8 +43,16 @@ export function ElementCollectionsDialog({
 
   const createCollection = () => {
     const name = draftName.trim();
-    if (!name) return;
-    setCollections((current) => [...current, name]);
+    const normalizedName = normalizeCollectionName(name);
+    if (!normalizedName || collections.some(
+      (collection) => normalizeCollectionName(collection) === normalizedName,
+    )) return;
+    setCollections((current) => {
+      if (current.some(
+        (collection) => normalizeCollectionName(collection) === normalizedName,
+      )) return current;
+      return [...current, name];
+    });
     cancelCreate();
   };
 
@@ -67,14 +83,25 @@ export function ElementCollectionsDialog({
               <FieldLabel htmlFor="collection-name">Collection name</FieldLabel>
               <Input
                 autoFocus
+                aria-describedby={isDuplicateName ? "collection-name-error" : undefined}
+                aria-invalid={isDuplicateName || undefined}
                 id="collection-name"
                 onChange={(event) => setDraftName(event.target.value)}
                 placeholder="Example: Launch campaign cars"
                 value={draftName}
               />
+              {isDuplicateName ? (
+                <FieldDescription id="collection-name-error" role="alert">
+                  A collection with this name already exists in this session.
+                </FieldDescription>
+              ) : null}
             </Field>
             <div className="collection-actions">
-              <Button disabled={!draftName.trim()} onClick={createCollection} type="button">
+              <Button
+                disabled={!normalizedDraftName || isDuplicateName}
+                onClick={createCollection}
+                type="button"
+              >
                 Create
               </Button>
               <Button onClick={cancelCreate} type="button" variant="quiet">Cancel</Button>

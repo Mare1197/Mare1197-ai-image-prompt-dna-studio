@@ -189,6 +189,41 @@ describe("prompt dock transient layers", () => {
     await waitFor(() => expect(elementsTrigger).toHaveFocus());
   });
 
+  it("rejects normalized duplicate collection names without creating duplicate keys", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    try {
+      render(<StudioScreen />);
+      fireEvent.click(screen.getByRole("button", { name: /^elements$/i }));
+      fireEvent.click(screen.getByRole("button", { name: /create collection/i }));
+      fireEvent.change(screen.getByRole("textbox", { name: /collection name/i }), {
+        target: { value: "Campaign cars" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
+
+      fireEvent.click(screen.getByRole("button", { name: /create collection/i }));
+      fireEvent.change(screen.getByRole("textbox", { name: /collection name/i }), {
+        target: { value: " campaign CARS " },
+      });
+
+      expect(screen.getByRole("button", { name: /^create$/i })).toBeDisabled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /a collection with this name already exists in this session/i,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      expect(screen.getAllByText("Campaign cars", { selector: "span" })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: /remove campaign cars/i })).toHaveLength(1);
+      expect(
+        consoleError.mock.calls.some(([message]) =>
+          typeof message === "string" && /same key|unique.*key/i.test(message),
+        ),
+      ).toBe(false);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("states quota and privacy implications without claiming a provider", () => {
     render(<StudioScreen />);
 
