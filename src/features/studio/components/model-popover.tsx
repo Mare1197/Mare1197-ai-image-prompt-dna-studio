@@ -32,9 +32,9 @@ export function ModelPopover({ open, onOpenChange }: ModelPopoverProps) {
         }}
       >
         <Empty>
-          <EmptyTitle>No verified models available yet</EmptyTitle>
+          <EmptyTitle>No hosted image models available yet</EmptyTitle>
           <EmptyDescription>
-            Connect a runtime-verified model catalog before preparing provider generation.
+            Connect a hosted image model before reviewing generation settings.
           </EmptyDescription>
         </Empty>
       </PopoverContent>

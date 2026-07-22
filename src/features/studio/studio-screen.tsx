@@ -67,7 +67,7 @@ export function StudioScreen() {
         />
         {preparedIntent ? (
           <p className="intent-status" role="status">
-            Local generation intent prepared. No provider call was made.
+            Prompt and settings ready for review.
           </p>
         ) : null}
       </main>

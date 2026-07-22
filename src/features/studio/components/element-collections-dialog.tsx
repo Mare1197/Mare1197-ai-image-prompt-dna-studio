@@ -25,13 +25,27 @@ export function ElementCollectionsDialog({
   onOpenLayerChange,
 }: ElementCollectionsDialogProps) {
   const [creating, setCreating] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [collections, setCollections] = useState<string[]>([]);
+
+  const cancelCreate = () => {
+    setCreating(false);
+    setDraftName("");
+  };
+
+  const createCollection = () => {
+    const name = draftName.trim();
+    if (!name) return;
+    setCollections((current) => [...current, name]);
+    cancelCreate();
+  };
 
   return (
     <Dialog
       open={openLayer === "elements"}
       onOpenChange={(open) => {
         onOpenLayerChange(open ? "elements" : null);
-        if (!open) setCreating(false);
+        if (!open) cancelCreate();
       }}
     >
       <DialogTrigger asChild>
@@ -43,23 +57,57 @@ export function ElementCollectionsDialog({
             <p className="layer-kicker">Reusable references</p>
             <DialogTitle>Element collections</DialogTitle>
             <DialogDescription>
-              Group reusable people, products, props, or motifs without inventing library content.
+              Organize reusable people, products, props, or motifs for this session.
             </DialogDescription>
           </div>
         </header>
         {creating ? (
-          <Field>
-            <FieldLabel htmlFor="collection-name">Collection name</FieldLabel>
-            <Input autoFocus id="collection-name" placeholder="Example: Launch campaign cars" />
-          </Field>
-        ) : (
+          <div className="collection-create-form">
+            <Field>
+              <FieldLabel htmlFor="collection-name">Collection name</FieldLabel>
+              <Input
+                autoFocus
+                id="collection-name"
+                onChange={(event) => setDraftName(event.target.value)}
+                placeholder="Example: Launch campaign cars"
+                value={draftName}
+              />
+            </Field>
+            <div className="collection-actions">
+              <Button disabled={!draftName.trim()} onClick={createCollection} type="button">
+                Create
+              </Button>
+              <Button onClick={cancelCreate} type="button" variant="quiet">Cancel</Button>
+            </div>
+          </div>
+        ) : collections.length === 0 ? (
           <Empty>
             <EmptyTitle>No element collections yet</EmptyTitle>
             <EmptyDescription>
-              Create an empty collection, then add only references you choose.
+              Create a session-only collection, then add only references you choose.
             </EmptyDescription>
             <Button onClick={() => setCreating(true)} type="button">Create collection</Button>
           </Empty>
+        ) : (
+          <div className="session-collections">
+            <p>Session only — these collections are not saved.</p>
+            <ul>
+              {collections.map((collection) => (
+                <li key={collection}>
+                  <span>{collection}</span>
+                  <Button
+                    aria-label={`Remove ${collection}`}
+                    onClick={() => setCollections((current) => current.filter((item) => item !== collection))}
+                    type="button"
+                    variant="quiet"
+                  >
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button onClick={() => setCreating(true)} type="button">Create collection</Button>
+          </div>
         )}
         <DialogClose asChild>
           <Button aria-label="Close element collections" type="button" variant="quiet">Close</Button>

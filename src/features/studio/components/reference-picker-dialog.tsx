@@ -75,6 +75,7 @@ export function ReferencePickerDialog({
             className="sr-only"
             multiple
             onChange={(event) => selectFiles(event.target.files)}
+            tabIndex={-1}
             type="file"
           />
           <Button onClick={() => onOpenLayerChange("references")} type="button" variant="quiet">
@@ -99,7 +100,7 @@ export function ReferencePickerDialog({
               <p className="layer-kicker">Asset library</p>
               <DialogTitle>Saved references</DialogTitle>
               <DialogDescription>
-                Search saved reference assets or upload an image you own.
+                Saved references will appear here when the asset library is available.
               </DialogDescription>
             </div>
             <DialogClose asChild>
@@ -117,9 +118,11 @@ export function ReferencePickerDialog({
           <Empty className="library-empty">
             <EmptyTitle>No saved references yet</EmptyTitle>
             <EmptyDescription>
-              Upload an image you own to begin a searchable local reference library.
+              Uploads attach only to this prompt and are not saved to a library.
             </EmptyDescription>
-            <Button onClick={() => modalFileInputRef.current?.click()} type="button">Upload image</Button>
+            <Button onClick={() => modalFileInputRef.current?.click()} type="button">
+              Attach image to this prompt
+            </Button>
             <Input
               ref={modalFileInputRef}
               accept="image/*"
@@ -127,6 +130,7 @@ export function ReferencePickerDialog({
               className="sr-only"
               multiple
               onChange={(event) => selectFiles(event.target.files)}
+              tabIndex={-1}
               type="file"
             />
           </Empty>

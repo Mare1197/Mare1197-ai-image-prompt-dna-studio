@@ -11,10 +11,10 @@ export function FinalPromptPreview({ providerBoundPrompt }: FinalPromptPreviewPr
 
   return (
     <details className="final-prompt-preview" open>
-      <summary>Exact final prompt</summary>
+      <summary>Exact generation prompt</summary>
       <div className="final-prompt-body">
-        <p aria-label="Exact final prompt">
-          {providerBoundPrompt || "Your exact provider-bound prompt will appear here."}
+        <p aria-label="Exact generation prompt">
+          {providerBoundPrompt || "Your exact generation prompt will appear here."}
         </p>
         <button
           className="quiet-button"
@@ -22,7 +22,7 @@ export function FinalPromptPreview({ providerBoundPrompt }: FinalPromptPreviewPr
           onClick={copyPrompt}
           type="button"
         >
-          Copy final prompt
+          Copy generation prompt
         </button>
       </div>
     </details>

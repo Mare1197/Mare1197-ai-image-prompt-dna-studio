@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StudioScreen } from "./studio-screen";
 import { useStudioStore } from "./studio-store";
 
@@ -64,14 +64,14 @@ describe("PromptDock", () => {
     });
     fireEvent.change(prompt, { target: { value: "A quiet graphite observatory" } });
 
-    const finalPromptPreview = screen.getByLabelText(/exact final prompt/i);
+    const finalPromptPreview = screen.getByLabelText(/exact generation prompt/i);
     expect(finalPromptPreview).toHaveTextContent("A quiet graphite observatory");
     expect(finalPromptPreview).toHaveTextContent("Project intent: A calm launch campaign");
     expect(finalPromptPreview).toHaveTextContent(
       "Visual direction: Graphite surfaces and soft teal light",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /copy final prompt/i }));
+    fireEvent.click(screen.getByRole("button", { name: /copy generation prompt/i }));
     expect(writeText).toHaveBeenCalledWith(
       "A quiet graphite observatory\n\nContext\nProject intent: A calm launch campaign\nVisual direction: Graphite surfaces and soft teal light",
     );
@@ -79,7 +79,7 @@ describe("PromptDock", () => {
     fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
     expect(prompt).toHaveValue("A quiet graphite observatory");
     expect(await screen.findByRole("status")).toHaveTextContent(
-      /local generation intent prepared/i,
+      /prompt and settings ready for review/i,
     );
     expect(useStudioStore.getState().preparedIntent).toMatchObject({
       context: {
@@ -104,13 +104,13 @@ describe("PromptDock", () => {
     });
     fireEvent.change(prompt, { target: { value: "An untouched source prompt" } });
 
-    expect(screen.getByLabelText(/exact final prompt/i)).toHaveTextContent(
+    expect(screen.getByLabelText(/exact generation prompt/i)).toHaveTextContent(
       "An untouched source prompt",
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      /local generation intent prepared/i,
+      /prompt and settings ready for review/i,
     );
     expect(useStudioStore.getState().preparedIntent?.finalPrompt).toMatchObject({
       sourceText: "An untouched source prompt",
@@ -130,5 +130,76 @@ describe("PromptDock", () => {
     fireEvent.click(screen.getByRole("button", { name: /^clear prompt$/i }));
 
     expect(prompt).toHaveValue("");
+  });
+
+  it.each([
+    ["prompt", () => useStudioStore.getState().setPrompt("Edited prompt")],
+    [
+      "context",
+      () => useStudioStore.getState().setContext({
+        projectIntent: "Edited intent",
+        visualDirection: "Edited direction",
+      }),
+    ],
+    ["preset", () => useStudioStore.getState().setPreset("square")],
+    [
+      "references",
+      () => useStudioStore.getState().setReferenceFiles([
+        new File(["new"], "new-reference.png", { type: "image/png" }),
+      ]),
+    ],
+  ])("clears the prepared review when %s changes", async (_field, edit) => {
+    useStudioStore.setState({ prompt: "Ready to prepare" });
+    render(<StudioScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /prompt and settings ready for review/i,
+    );
+
+    act(edit);
+    expect(useStudioStore.getState().preparedIntent).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  });
+
+  it("invalidates a prepared review when Clear is used", async () => {
+    useStudioStore.setState({ prompt: "Clear after preparing" });
+    render(<StudioScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
+    await screen.findByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: /^clear prompt$/i }));
+
+    expect(useStudioStore.getState().preparedIntent).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  });
+
+  it("keeps the prepared review when only a transient layer changes", async () => {
+    useStudioStore.setState({ prompt: "Prepared prompt" });
+    render(<StudioScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
+    await screen.findByRole("status");
+    const preparedIntent = useStudioStore.getState().preparedIntent;
+
+    act(() => useStudioStore.getState().setOpenLayer("model"));
+    expect(useStudioStore.getState().preparedIntent).toBe(preparedIntent);
+    expect(screen.getByRole("status")).toHaveTextContent(/ready for review/i);
+  });
+
+  it("uses task-oriented generation copy in the production UI", () => {
+    render(<StudioScreen />);
+
+    expect(screen.getByText("Exact generation prompt", { selector: "summary" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
+    expect(screen.getByText(/no hosted image models available yet/i)).toBeInTheDocument();
+    for (const implementationPhrase of [
+      /runtime-verified model catalog/i,
+      /provider-bound prompt/i,
+      /local generation intent/i,
+      /provider call/i,
+    ]) {
+      expect(screen.queryByText(implementationPhrase)).not.toBeInTheDocument();
+    }
   });
 });
