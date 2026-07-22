@@ -1,6 +1,23 @@
+"use client";
+
 import { AppShell } from "@/components/layout/app-shell";
+import { PromptDock } from "./components/prompt-dock";
+import { useStudioStore } from "./studio-store";
 
 export function StudioScreen() {
+  const context = useStudioStore((state) => state.context);
+  const openLayer = useStudioStore((state) => state.openLayer);
+  const preparedIntent = useStudioStore((state) => state.preparedIntent);
+  const preset = useStudioStore((state) => state.preset);
+  const prompt = useStudioStore((state) => state.prompt);
+  const referenceFiles = useStudioStore((state) => state.referenceFiles);
+  const setContext = useStudioStore((state) => state.setContext);
+  const setOpenLayer = useStudioStore((state) => state.setOpenLayer);
+  const setPreparedIntent = useStudioStore((state) => state.setPreparedIntent);
+  const setPreset = useStudioStore((state) => state.setPreset);
+  const setPrompt = useStudioStore((state) => state.setPrompt);
+  const setReferenceFiles = useStudioStore((state) => state.setReferenceFiles);
+
   return (
     <AppShell>
       <main className="studio" aria-label="Studio">
@@ -35,25 +52,24 @@ export function StudioScreen() {
           </aside>
         </div>
 
-        <section className="prompt-dock" aria-label="Prompt dock" data-slot="prompt-dock">
-          <label className="sr-only" htmlFor="studio-prompt">Describe what you want to create</label>
-          <textarea
-            id="studio-prompt"
-            name="prompt"
-            placeholder="Describe what you want to create…"
-            rows={3}
-          />
-          <div className="prompt-controls" role="group" aria-label="Prompt controls">
-            <div className="prompt-control-group">
-              <button className="dock-control" type="button">Model</button>
-              <button className="dock-control" type="button">Add images</button>
-              <button className="dock-control" type="button">Landscape (16:9)</button>
-              <button className="dock-control" type="button">Context</button>
-              <button className="dock-control" type="button">Elements</button>
-            </div>
-            <button className="generate-button" type="button">Generate</button>
-          </div>
-        </section>
+        <PromptDock
+          context={context}
+          openLayer={openLayer}
+          preset={preset}
+          prompt={prompt}
+          referenceFiles={referenceFiles}
+          onContextChange={setContext}
+          onOpenLayerChange={setOpenLayer}
+          onPreparedIntent={setPreparedIntent}
+          onPresetChange={setPreset}
+          onPromptChange={setPrompt}
+          onReferenceFilesChange={setReferenceFiles}
+        />
+        {preparedIntent ? (
+          <p className="intent-status" role="status">
+            Local generation intent prepared. No provider call was made.
+          </p>
+        ) : null}
       </main>
     </AppShell>
   );

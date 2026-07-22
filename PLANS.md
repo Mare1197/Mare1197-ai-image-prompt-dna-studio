@@ -526,7 +526,7 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 - [x] Scaffold the typed Next.js application, quality commands, compact app shell, and prompt-centered studio from an empty source tree. (2026-07-21: Task 1 foundation; `/studio` route, responsive empty stage/history rail/prompt dock, semantic tokens, and focused component test.)
 - [ ] Add the isolated project-local SkillOpt tooling hook without making application builds or runtime behavior depend on SkillOpt internals.
 - [x] Implement the minimal asset/version/edge/event schema, Dexie database, OPFS object store, and migrations. (2026-07-22: Task 2 typed domain; exact-prompt SHA-256 invariant, generation lifecycle, Dexie v1 transactional repository, and content-addressed OPFS storage.)
-- [ ] Implement the prompt dock, anchored model and preset-size popovers, reference picker modal, context sheet, element-collections modal, exact final-prompt preview, and confirmation policy.
+- [x] Implement the prompt dock, anchored model and preset-size popovers, reference picker modal, context sheet, element-collections modal, exact final-prompt preview, and confirmation policy. (2026-07-22: Task 3 controlled Zustand dock; Radix focus/dismissal layers, honest catalog/library empty states, real-file-only reference selection, deterministic visible context composition, and local prepared intent without a provider call.)
 - [ ] Implement Hugging Face OAuth, hosted Inference adapter, hosted Gradio Space adapter, and verified catalog UI.
 - [ ] Generate a real hosted image, validate/copy/hash it locally, create provenance, and show it in results/history.
 - [ ] Implement failure, quota, cancellation, retry, offline, keyboard, responsive, and accessibility states.
@@ -639,9 +639,9 @@ Phase 1 is accepted only when all items below are true:
 - [ ] All application code, UI, schemas, styling, and assets were created for this repository from scratch; a review finds no copied prior-project implementation.
 - [ ] SkillOpt is the only approved prior-project reuse, is isolated behind project-local tooling, and is absent from the browser production bundle unless a later user-approved product requirement explicitly changes that boundary.
 - [ ] `/studio` renders a prompt-centered workspace at desktop width and a usable reflowed layout at 320 CSS pixels, using the previous graphite/teal/blue/acid-lime color system.
-- [ ] A user can write/edit a prompt and open model, references, preset size, context, and element-collection settings directly from the prompt dock without a permanently visible inspector.
-- [ ] Short choices open as anchored popovers; reference/element browsing opens as a modal overlay; context opens as a side sheet; every layer closes with Escape and restores focus correctly.
-- [ ] Size selection exposes only Square (1:1), Portrait (4:5), Story (9:16), and Landscape (16:9) presets. No pixel dimensions or quality selector are visible or accepted.
+- [x] A user can write/edit a prompt and open model, references, preset size, context, and element-collection settings directly from the prompt dock without a permanently visible inspector.
+- [x] Short choices open as anchored popovers; reference/element browsing opens as a modal overlay; context opens as a side sheet; every layer closes with Escape and restores focus correctly.
+- [x] Size selection exposes only Square (1:1), Portrait (4:5), Story (9:16), and Landscape (16:9) presets. No pixel dimensions or quality selector are visible or accepted.
 - [ ] A user can choose only supported normalized controls, inspect the exact final provider-bound prompt, and explicitly generate.
 - [ ] The submitted prompt hash equals the displayed final-prompt hash; a mismatch blocks submission.
 - [ ] Hugging Face OAuth uses PKCE and `openid profile inference-api`; the token is unavailable to browser JavaScript and redacted from logs.
@@ -655,7 +655,7 @@ Phase 1 is accepted only when all items below are true:
 - [ ] Editing a saved prompt creates a new immutable version; the previous version remains inspectable.
 - [ ] There is no production mock-generation adapter, environment flag, or selectable fake provider.
 - [ ] No sampler, scheduler, execution schedule, pixel-size input, quality selector, or automatic-best-image control is present. If the Phase 2 workflow editor is pulled into Phase 1, it contains only the approved simple semantic nodes and an accessible linear equivalent.
-- [ ] Quota-consuming bulk behavior is absent from Phase 1; single generation states the quota owner and privacy implication.
+- [x] Quota-consuming bulk behavior is absent from Phase 1; single generation states the quota owner and privacy implication.
 - [ ] Keyboard-only users can compose, order/remove references, choose a provider, inspect the final prompt, generate, cancel where supported, inspect a result, and revisit history.
 - [ ] Drag interactions have non-drag alternatives; focus, dialogs, status announcements, contrast, reduced motion, zoom, and narrow reflow pass the accessibility checklist.
 - [ ] Provider errors for authentication, insufficient credit, quota/rate limit, gated model, schema change, timeout, unsafe response, and provider failure have distinct recovery copy.
