@@ -10,6 +10,8 @@ const remoteOutput: ValidatedRemoteOutput = {
   source: { kind: "url", url: "https://provider.example/output.png" },
   mimeType: "image/png",
   byteLength: null,
+  width: 1,
+  height: 1,
   providerSha256: null,
 };
 

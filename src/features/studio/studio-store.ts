@@ -1,6 +1,7 @@
 "use client";
 
 import type { FinalPromptSnapshot } from "@/domain/prompts/final-prompt";
+import type { ProviderEndpoint } from "@/domain/generations/types";
 import { create } from "zustand";
 
 export type PresetSize = "square" | "portrait" | "story" | "landscape";
@@ -16,7 +17,7 @@ export type PromptLayer =
 export interface PreparedGenerationIntent {
   context: StudioContext;
   finalPrompt: FinalPromptSnapshot;
-  modelId: null;
+  endpoint: ProviderEndpoint;
   preset: PresetSize;
   referenceFiles: readonly File[];
 }
@@ -28,30 +29,51 @@ export interface StudioContext {
 
 interface StudioState {
   context: StudioContext;
+  focusMode: boolean;
   openLayer: PromptLayer;
+  preferredEndpointId: string | null;
   preparedIntent: PreparedGenerationIntent | null;
   preset: PresetSize;
   prompt: string;
   referenceFiles: readonly File[];
+  selectedEndpoint: ProviderEndpoint | null;
+  viewMode: "create" | "review" | "compare";
   setContext: (context: StudioContext) => void;
+  setFocusMode: (focusMode: boolean) => void;
   setOpenLayer: (layer: PromptLayer) => void;
-  setPreparedIntent: (intent: PreparedGenerationIntent) => void;
+  setPreferredEndpointId: (preferredEndpointId: string | null) => void;
+  setPreparedIntent: (intent: PreparedGenerationIntent | null) => void;
   setPreset: (preset: PresetSize) => void;
   setPrompt: (prompt: string) => void;
   setReferenceFiles: (files: readonly File[]) => void;
+  setSelectedEndpoint: (selectedEndpoint: ProviderEndpoint | null) => void;
+  setViewMode: (viewMode: "create" | "review" | "compare") => void;
 }
 
 export const useStudioStore = create<StudioState>((set) => ({
   context: { projectIntent: "", visualDirection: "" },
+  focusMode: false,
   openLayer: null,
+  preferredEndpointId: null,
   preparedIntent: null,
   preset: "landscape",
   prompt: "",
   referenceFiles: [],
+  selectedEndpoint: null,
+  viewMode: "create",
   setContext: (context) => set({ context, preparedIntent: null }),
+  setFocusMode: (focusMode) => set({ focusMode }),
   setOpenLayer: (openLayer) => set({ openLayer }),
+  setPreferredEndpointId: (preferredEndpointId) => set({ preferredEndpointId }),
   setPreparedIntent: (preparedIntent) => set({ preparedIntent }),
   setPreset: (preset) => set({ preset, preparedIntent: null }),
   setPrompt: (prompt) => set({ prompt, preparedIntent: null }),
   setReferenceFiles: (referenceFiles) => set({ referenceFiles, preparedIntent: null }),
+  setSelectedEndpoint: (selectedEndpoint) =>
+    set({
+      selectedEndpoint,
+      preferredEndpointId: selectedEndpoint?.id ?? null,
+      preparedIntent: null,
+    }),
+  setViewMode: (viewMode) => set({ viewMode }),
 }));

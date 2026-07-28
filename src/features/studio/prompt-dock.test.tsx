@@ -1,6 +1,22 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StudioScreen } from "./studio-screen";
 import { useStudioStore } from "./studio-store";
+import type { ProviderEndpoint } from "@/domain/generations/types";
+
+const selectedEndpoint = {
+  id: "hf-inference:test:model",
+  providerId: "huggingface-inference",
+  providerName: "test-provider",
+  modelId: "test/model",
+  label: "Test hosted model",
+  quotaClass: "monthly-credit",
+  capability: "text-to-image",
+  health: "live",
+  sourceUrl: "https://huggingface.co/test/model",
+  enabled: true,
+  disabledReason: null,
+  verifiedAt: "2026-07-28T00:00:00.000Z",
+} as ProviderEndpoint;
 
 describe("PromptDock", () => {
   beforeEach(() => {
@@ -11,6 +27,8 @@ describe("PromptDock", () => {
       prompt: "",
       referenceFiles: [],
       context: { projectIntent: "", visualDirection: "" },
+      preferredEndpointId: selectedEndpoint.id,
+      selectedEndpoint,
     });
   });
 
@@ -27,7 +45,25 @@ describe("PromptDock", () => {
     expect(within(choices).getByRole("radio", { name: /square \(1:1\)/i })).toBeInTheDocument();
     expect(within(choices).getByRole("radio", { name: /portrait \(4:5\)/i })).toBeInTheDocument();
     expect(within(choices).getByRole("radio", { name: /story \(9:16\)/i })).toBeInTheDocument();
-    expect(within(choices).getByRole("radio", { name: /landscape \(16:9\)/i })).toBeChecked();
+    expect(
+      within(choices).getByRole("radio", { name: /landscape \(16:9\)/i }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("changes the named preset through an explicit radio button", () => {
+    render(<StudioScreen />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /landscape \(16:9\)/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("radio", { name: /portrait \(4:5\)/i }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: /portrait \(4:5\)/i }),
+    ).toBeInTheDocument();
+    expect(useStudioStore.getState().preset).toBe("portrait");
   });
 
   it("never exposes low-level generation controls", () => {
@@ -91,7 +127,7 @@ describe("PromptDock", () => {
         providerBoundText:
           "A quiet graphite observatory\n\nContext\nProject intent: A calm launch campaign\nVisual direction: Graphite surfaces and soft teal light",
       },
-      modelId: null,
+      endpoint: expect.objectContaining({ id: selectedEndpoint.id }),
       preset: "landscape",
     });
   });
@@ -168,6 +204,7 @@ describe("PromptDock", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
     await screen.findByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: /go back/i }));
     fireEvent.click(screen.getByRole("button", { name: /^clear prompt$/i }));
 
     expect(useStudioStore.getState().preparedIntent).toBeNull();
@@ -187,12 +224,18 @@ describe("PromptDock", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/ready for review/i);
   });
 
-  it("uses task-oriented generation copy in the production UI", () => {
+  it("uses task-oriented generation copy in the production UI", async () => {
+    useStudioStore.setState({
+      selectedEndpoint: null,
+      preferredEndpointId: null,
+    });
     render(<StudioScreen />);
 
     expect(screen.getByText("Exact generation prompt", { selector: "summary" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
-    expect(screen.getByText(/no hosted image models available yet/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/no live hosted model is available/i),
+    ).toBeInTheDocument();
     for (const implementationPhrase of [
       /runtime-verified model catalog/i,
       /provider-bound prompt/i,

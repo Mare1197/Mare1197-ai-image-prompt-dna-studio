@@ -65,9 +65,10 @@ export interface GenerationControls {
 
 export type FreeAccessKind =
   | "monthly-credit"
-  | "daily-quota"
-  | "host-sponsored"
-  | "promotional"
+  | "anonymous-daily-quota"
+  | "account-daily-quota"
+  | "limited-free-without-billing"
+  | "promotional-credit"
   | "paid"
   | "unknown";
 
@@ -81,6 +82,7 @@ export interface GenerationError {
     | "timeout"
     | "provider-unavailable"
     | "invalid-response"
+    | "unsafe-response"
     | "cancelled"
     | "unknown";
   message: string;
@@ -92,8 +94,20 @@ export interface ProviderEndpoint {
   id: ProviderEndpointId;
   providerId: ProviderId;
   modelId: string;
+  providerName?: string;
   label: string;
   quotaClass: FreeAccessKind;
+  capability?: "text-to-image";
+  health?:
+    | "live"
+    | "degraded"
+    | "sleeping"
+    | "quota-exhausted"
+    | "incompatible"
+    | "unknown";
+  sourceUrl?: string;
+  enabled?: boolean;
+  disabledReason?: string | null;
   verifiedAt: IsoDateTime;
 }
 
@@ -145,6 +159,8 @@ export interface ValidatedRemoteOutput {
     | { kind: "inline-bytes"; bytes: Uint8Array };
   mimeType: string;
   byteLength: number | null;
+  width: number;
+  height: number;
   providerSha256: string | null;
 }
 

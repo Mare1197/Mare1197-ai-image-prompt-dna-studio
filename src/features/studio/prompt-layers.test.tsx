@@ -14,14 +14,18 @@ describe("prompt dock transient layers", () => {
     });
   });
 
-  it("shows an honest empty model popover and keeps only one anchored layer open", () => {
+  it("shows an honest empty model popover and keeps only one anchored layer open", async () => {
     render(<StudioScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
-    expect(screen.getByText(/no hosted image models available yet/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/no live hosted model is available/i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /landscape \(16:9\)/i }));
-    expect(screen.queryByText(/no hosted image models available yet/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/no live hosted model is available/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: /preset size/i })).toBeInTheDocument();
   });
 

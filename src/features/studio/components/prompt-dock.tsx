@@ -1,6 +1,8 @@
 "use client";
 
 import { composeFinalPrompt } from "@/domain/prompts/final-prompt";
+import type { ProviderEndpoint } from "@/domain/generations/types";
+import { Sparkles } from "lucide-react";
 import { useRef } from "react";
 import type {
   PreparedGenerationIntent,
@@ -42,13 +44,16 @@ interface PromptDockProps {
   openLayer: PromptLayer;
   preset: PresetSize;
   prompt: string;
+  preferredEndpointId: string | null;
   referenceFiles: readonly File[];
+  selectedEndpoint: ProviderEndpoint | null;
   onContextChange: (context: StudioContext) => void;
   onOpenLayerChange: (layer: PromptLayer) => void;
   onPreparedIntent: (intent: PreparedGenerationIntent) => void;
   onPresetChange: (preset: PresetSize) => void;
   onPromptChange: (prompt: string) => void;
   onReferenceFilesChange: (files: readonly File[]) => void;
+  onSelectedEndpointChange: (endpoint: ProviderEndpoint) => void;
 }
 
 export function PromptDock({
@@ -56,18 +61,22 @@ export function PromptDock({
   openLayer,
   preset,
   prompt,
+  preferredEndpointId,
   referenceFiles,
+  selectedEndpoint,
   onContextChange,
   onOpenLayerChange,
   onPreparedIntent,
   onPresetChange,
   onPromptChange,
   onReferenceFilesChange,
+  onSelectedEndpointChange,
 }: PromptDockProps) {
   const addImagesTriggerRef = useRef<HTMLButtonElement>(null);
   const providerBoundPrompt = composeProviderBoundText(prompt, context);
 
   const prepareIntent = async () => {
+    if (!selectedEndpoint) return;
     const finalPrompt = await composeFinalPrompt({
       sourceText: prompt,
       providerBoundText: providerBoundPrompt,
@@ -75,7 +84,7 @@ export function PromptDock({
     onPreparedIntent({
       context,
       finalPrompt,
-      modelId: null,
+      endpoint: selectedEndpoint,
       preset,
       referenceFiles,
     });
@@ -112,7 +121,10 @@ export function PromptDock({
         <div className="prompt-control-group">
           <ModelPopover
             open={openLayer === "model"}
+            preferredEndpointId={preferredEndpointId}
+            selectedEndpoint={selectedEndpoint}
             onOpenChange={(open) => onOpenLayerChange(open ? "model" : null)}
+            onSelectedEndpointChange={onSelectedEndpointChange}
           />
           <ReferencePickerDialog
             openLayer={openLayer}
@@ -139,14 +151,19 @@ export function PromptDock({
           />
         </div>
         <button
+          aria-label="Generate"
           className="generate-button"
-          disabled={!prompt.trim()}
+          disabled={!prompt.trim() || !selectedEndpoint}
           onClick={prepareIntent}
           type="button"
         >
-          Generate
+          <Sparkles aria-hidden="true" size={16} />
+          Review & generate
         </button>
       </div>
+      {!selectedEndpoint ? (
+        <p className="dock-assist">Choose a live hosted model to prepare generation.</p>
+      ) : null}
       <QuotaPrivacyNotice />
     </section>
   );

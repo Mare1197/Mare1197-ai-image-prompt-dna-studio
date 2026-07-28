@@ -55,20 +55,20 @@ export function PresetSizePopover({
           <legend>Preset size</legend>
           <div role="radiogroup" aria-label="Preset size">
             {PROMPT_PRESETS.map((item) => (
-              <label className="preset-option" key={item.value}>
-                <input
-                  checked={preset === item.value}
-                  name="preset-size"
-                  onChange={() => {
+              <button
+                aria-checked={preset === item.value}
+                className="preset-option"
+                key={item.value}
+                onClick={() => {
                     onPresetChange(item.value);
                     onOpenChange(false);
                   }}
-                  type="radio"
-                  value={item.value}
-                />
+                role="radio"
+                type="button"
+              >
                 <span className={`ratio-shape ratio-${item.value}`} aria-hidden="true" />
                 <span>{item.label} ({item.ratio})</span>
-              </label>
+              </button>
             ))}
           </div>
         </fieldset>

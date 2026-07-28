@@ -1,12 +1,10 @@
 # AI Image Command Center Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Build a local-first command center for composing, generating, comparing, organizing, and tracing AI-image work while preserving the exact prompt, inputs, lineage, and user context behind every result.
 
-**Architecture:** Create a greenfield Next.js application organized as vertical product slices around a framework-independent typed domain. IndexedDB and OPFS are canonical in early phases; optional Supabase sync is added only after the local product works. Image generation uses hosted Hugging Face routes and hosted public Gradio Spaces—never self-hosted models and never fake production generations.
+**Architecture:** Use a Next.js application organized as vertical product slices around a framework-independent typed domain. IndexedDB is the canonical metadata store; OPFS is the primary content-addressed binary store with an IndexedDB fallback for browsers where OPFS is unavailable. Portable versioned backups—not background cloud sync—are the recovery and transfer boundary. Image generation uses hosted Hugging Face routes and hosted public Gradio Spaces—never self-hosted models and never fake production generations.
 
-**Tech Stack:** Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, shadcn/ui and Radix primitives, TanStack Query, Zustand for ephemeral UI state, Zod, Dexie/IndexedDB, OPFS, Hugging Face Inference and Gradio clients, Auth.js, Vitest, Testing Library, MSW, Playwright, axe-core, Vercel, and optional Supabase.
+**Tech Stack:** Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, Radix primitives, Lucide icons, Zustand for ephemeral UI state, Zod, Dexie/IndexedDB, OPFS with IndexedDB object fallback, Hugging Face Inference and Gradio clients, custom PKCE OAuth/session routes, Vitest, Testing Library, `fake-indexeddb`, Playwright, and Netlify-compatible stateless hosting.
 
 ## Global constraints
 
@@ -30,27 +28,25 @@
 
 | Concern | Choice | Reason |
 |---|---|---|
-| Web application | Next.js 16 App Router + React 19 + strict TypeScript | Fits Vercel, server-only OAuth/token handling, streaming route handlers, and route-based product slices without a separate API service. |
+| Web application | Next.js 16 App Router + React 19 + strict TypeScript | Supports server-only OAuth/token handling, route handlers, and route-based product slices without a separate API service. |
 | Styling and primitives | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide icons | Accessible primitives remain customizable enough to match the supplied product design. Do not invent a new design language during implementation. |
-| Resizable workspace | `react-resizable-panels` | Supports the multi-pane studio while preserving keyboard and persisted-layout behavior. |
-| Server-state orchestration | TanStack Query | Handles provider catalogs, generation jobs, retries, stale status, and cancellation without putting server data in a global store. |
 | Ephemeral UI state | Zustand | Limited to panel sizes, selections, open overlays, comparison mode, and unsaved interaction state. Domain records stay in repositories. |
 | Runtime validation | Zod | Validates provider responses, persisted records, migrations, and route inputs at trust boundaries. |
 | Local metadata | Dexie over IndexedDB | Mature transactions, indexes, migrations, and testability for a local-first asset graph. |
-| Local binary content | Origin Private File System (OPFS) | Keeps original images outside large IndexedDB rows; IndexedDB stores content hashes and handles. |
+| Local binary content | Content-addressed OPFS with an IndexedDB fallback | Keeps originals out of large metadata rows where supported while remaining functional in browsers without OPFS. Corruption never silently triggers fallback. |
+| Recovery and transfer | Versioned full-workspace backup/export with merge or replace restore | Preserves metadata, lineage, runs, drafts, and referenced bytes without requiring an account or cloud database. Merge refuses history collisions. |
 | Hosted image generation | `@huggingface/inference` and `@gradio/client` behind adapters | Covers Hugging Face-routed providers plus public hosted Gradio/ZeroGPU Spaces without operating model infrastructure. |
-| Hugging Face connection | Auth.js with a custom Hugging Face OAuth/OIDC provider and PKCE | Requests the narrow `openid profile inference-api` scopes and keeps access tokens in encrypted, HttpOnly server sessions. |
-| Optional cloud sync | Supabase Postgres + Auth + Storage | One managed service replaces Neon plus a separate blob store and fits the relational asset/version/edge model. It is not required for Phase 1. |
-| Hosting | Vercel | Natural deployment target for Next.js. Provider jobs must not assume an indefinitely running request. |
-| Unit/integration tests | Vitest, Testing Library, MSW, `fake-indexeddb` | Fast deterministic tests for domain behavior, UI, persistence, and provider contracts. |
-| Browser/accessibility tests | Playwright + `@axe-core/playwright` | Verifies the real multi-pane workflow, keyboard operation, storage, and accessibility. |
+| Hugging Face connection | Custom Hugging Face OAuth/OIDC route flow with PKCE | Requests the narrow `openid profile inference-api` scopes and keeps access tokens in server-only sessions; environment tokens remain a development fallback. |
+| Hosting | Netlify-compatible Next.js deployment | Keeps hosting stateless because browser storage remains canonical. Provider jobs must not assume an indefinitely running request. |
+| Unit/integration tests | Vitest, Testing Library, `fake-indexeddb` | Deterministic tests for domain behavior, UI, persistence, recovery, and provider contracts. |
+| Browser verification | In-app Browser backed by Playwright | Verifies the real responsive flow, interactions, browser storage, and console health. |
 | Approved reusable tooling | SkillOpt behind `tools/skillopt/` scripts/configuration | The only permitted reuse from a prior project. Treat it as development/agent optimization tooling, not a browser runtime dependency or product feature. |
 
-### Cloud persistence decision
+### Persistence and hosting decision
 
-Neon is removed from the recommended path because it is not needed for the local-first slices and the current connection is blocked for the user. Supabase becomes the optional Phase 10 default because database, auth, row-level security, and object storage are integrated. All cloud code must remain behind `SyncRepository` and `ObjectStore` ports so Supabase can be replaced without changing domain or feature code.
+Neon, Supabase, and automatic cross-device sync are removed from the recommended product path. They add identity, conflict resolution, privacy, cost, and remote-deletion semantics that fight the user's local-storage priority. IndexedDB plus resilient content-addressed object storage is canonical; versioned backups are the explicit portability mechanism. Netlify hosts only the stateless Next.js application and same-origin provider routes.
 
-Phase 1 requires no remote database, Supabase project, or Vercel account. It requires network access to at least one live hosted generation route; the preferred path is the user's Hugging Face account and quota.
+Phase 1 requires no remote database or hosting account. It requires network access to at least one live hosted generation route; the preferred path is the user's Hugging Face account and quota.
 
 ---
 
@@ -78,7 +74,6 @@ src/
       huggingface-inference/     # routed hosted providers
       huggingface-spaces/        # public Gradio/ZeroGPU Spaces
       catalog/                   # discovery, validation, health cache
-    cloud/supabase/              # Phase 10 only
   features/
     studio/
     workflows/                   # simple product-level node flows only
@@ -95,7 +90,7 @@ src/
     ui/                          # approved shared primitives only
     layout/                      # app shell and workspace chrome
   workers/                       # hashing, thumbnails, import/export
-  test/                          # shared factories, fixtures, MSW handlers
+  test/                          # shared factories and provider fixtures
 ```
 
 Rules:
@@ -103,7 +98,7 @@ Rules:
 - Create every application directory and file from scratch. Do not import a prior application's source tree or generated UI.
 - Route files compose features; they do not contain domain logic or provider payload construction.
 - Each feature owns its components, hooks, query keys, and feature tests.
-- Domain modules are framework-independent and must not import React, Dexie, Supabase, or provider SDKs.
+- Domain modules are framework-independent and must not import React, Dexie, or provider SDKs.
 - Infrastructure implements application ports. Provider-specific fields never escape an adapter except as namespaced diagnostic metadata.
 - Commands are the only path for persistent changes. Queries return immutable read models.
 - Cross-feature communication uses typed commands/events, not imports into another feature's internal files.
@@ -115,7 +110,6 @@ flowchart LR
     APP --> PORTS[Application ports]
     PORTS --> LOCAL[Dexie and OPFS]
     PORTS --> HF[Hosted Hugging Face adapters]
-    PORTS -. optional Phase 10 .-> SB[Supabase sync]
     HF --> ROUTER[HF Inference Providers]
     HF --> SPACES[Public Gradio and ZeroGPU Spaces]
 ```
@@ -415,8 +409,8 @@ Settings and chat are route-aware overlays/drawers from the app shell. Prompt co
 - Store 256–512 px WebP thumbnails separately from originals; create them in a worker.
 - A single transaction creates the output image asset/version, generation run update, provenance edges, and event record. If any part fails, no partial metadata commit is visible.
 - Local schema migrations are versioned, forward-tested, and backed by an export-before-destructive-migration step.
-- Exports use a versioned manifest plus content files in a portable archive. Imports validate hashes and schemas before committing.
-- Draft prompt text and panel state may autosave locally because that is reversible and device-local. Cloud sync, destructive cleanup, bulk generation, and paid use require confirmation.
+- Exports use a versioned full-workspace backup containing metadata, lineage, generation runs, drafts, and referenced content bytes. Imports validate the format before committing and refuse merge collisions.
+- Draft prompt text and panel state may autosave locally because that is reversible and device-local. Destructive cleanup, remote persistence, bulk generation, and paid use require confirmation.
 
 ### Storage pressure and retention
 
@@ -425,15 +419,12 @@ Settings and chat are route-aware overlays/drawers from the app shell. Prompt co
 - Never delete originals silently. Offer explicit cleanup by cache, thumbnail, orphan, or chosen asset with a preview of impact.
 - Provider-cached remote URLs are not durable assets; copy, validate, hash, and store the returned image before marking a run complete.
 
-### Optional Supabase sync, Phase 10
+### Portable recovery, Phase 10
 
-- Supabase Auth uses email magic link or GitHub for sync identity. Hugging Face remains a separate generation-provider connection.
-- Postgres mirrors asset heads, immutable versions, edges, events, generation metadata, device cursors, and tombstones.
-- Supabase Storage object keys are `{user_id}/{sha256}`; RLS restricts rows and objects to the authenticated owner.
-- The local outbox uploads immutable records and objects. Sync cursors make retries idempotent.
-- Immutable-version conflicts branch instead of overwriting. Mutable head pointers surface a conflict choice when two devices select different current versions. UI preferences alone may use last-write-wins.
-- Metadata and thumbnails sync by default. Original-image sync is opt-in with a storage meter because generated images will quickly exceed free storage quotas.
-- Service-role keys are server-only and never used as the normal user data path.
+- Add streamed archive output and import so very large libraries do not require one giant JSON allocation.
+- Add signed integrity manifests and explicit previews for replace, partial restore, and orphan cleanup.
+- Add scheduled local backup reminders and retention controls without uploading data automatically.
+- Treat cross-device transfer as export/import unless the user later approves a separate sync product with its own privacy and conflict specification.
 
 ---
 
@@ -513,7 +504,7 @@ npm run build
 npm run test:live:huggingface   # explicit, quota-consuming smoke test
 ```
 
-The application has no mock-generation mode. MSW/fixtures are test infrastructure only and cannot be selected from production UI or production environment configuration.
+The application has no mock-generation mode. Recorded fixtures and contract doubles are test infrastructure only and cannot be selected from production UI or production environment configuration.
 
 ---
 
@@ -527,10 +518,10 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 - [ ] Add the isolated project-local SkillOpt tooling hook without making application builds or runtime behavior depend on SkillOpt internals.
 - [x] Implement the minimal asset/version/edge/event schema, Dexie database, OPFS object store, and migrations. (2026-07-22: Task 2 typed domain; exact-prompt SHA-256 invariant, generation lifecycle, Dexie v1 transactional repository, and content-addressed OPFS storage.)
 - [x] Implement the prompt dock, anchored model and preset-size popovers, reference picker modal, context sheet, element-collections modal, exact final-prompt preview, and confirmation policy. (2026-07-22: Task 3 controlled Zustand dock; Radix focus/dismissal layers, honest catalog/library empty states, real-file-only reference selection, deterministic visible context composition, and local prepared intent without a provider call.)
-- [ ] Implement Hugging Face OAuth, hosted Inference adapter, hosted Gradio Space adapter, and verified catalog UI.
-- [ ] Generate a real hosted image, validate/copy/hash it locally, create provenance, and show it in results/history.
+- [x] Implement Hugging Face OAuth, hosted Inference adapter, hosted Gradio Space adapter, and verified catalog UI. (2026-07-28: server-only PKCE/session handling, refreshable runtime catalog, access-class/health UI, and both hosted adapter boundaries are integrated.)
+- [ ] Generate a real hosted image, validate/copy/hash it locally, create provenance, and show it in results/history. (2026-07-28: the explicit review-to-generation-to-local-provenance path is implemented and contract-tested; a live quota-consuming smoke test still requires a connected Hugging Face account.)
 - [ ] Implement failure, quota, cancellation, retry, offline, keyboard, responsive, and accessibility states.
-- [ ] Complete automated tests plus one documented live hosted smoke test.
+- [ ] Complete automated tests plus one documented live hosted smoke test. (2026-07-28: typecheck, lint, 103 unit/integration/component tests, production build, desktop/mobile browser interaction QA, and zero production dependency vulnerabilities pass; live hosted smoke and dedicated axe coverage remain.)
 
 ### Phase 2 — Structured prompts and reusable prompt assets
 
@@ -579,10 +570,10 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 - [ ] Store outputs as cached proposals with inputs, model/provider, timestamp, confidence/limitations, apply, and revert.
 - [ ] Add consent and usage limits for any agent action that consumes hosted quota.
 
-### Phase 10 — Optional sync, deployment, and hardening
+### Phase 10 — Deployment, portability, and hardening
 
-- [ ] Add Supabase auth, RLS schema, object storage, local outbox, conflict UI, selective-original sync, and account deletion/export.
-- [ ] Deploy to Vercel with environment separation, secure headers, observability, and provider timeout handling.
+- [ ] Add incremental and selectively restorable backup sets, integrity manifests, orphan cleanup previews, and a user-controlled retention policy.
+- [ ] Deploy to Netlify with environment separation, secure headers, observability, and provider timeout handling.
 - [ ] Load-test large libraries and batches, audit dependency/security posture, and validate privacy/retention copy.
 
 ---
@@ -598,9 +589,9 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 | Shared free token vs public deployment | One owner token would be rapidly exhausted and is unsafe. Each user connects their own Hugging Face account; tokens stay server-side. |
 | Exact final prompt vs provider normalization | Providers may wrap or normalize input. Show the exact provider-bound text, hash it, and store both source composition and submitted payload metadata. |
 | First-class everything vs Phase 1 speed | The schema supports every specified kind from the beginning, but Phase 1 UI exercises only the types needed for the working studio. Later slices add dedicated management UI. |
-| Optional cloud sync vs simple identity | Supabase sync identity and Hugging Face generation identity are separate. Combining them securely would add custom token exchange/RLS complexity; accept two explicit connections in the optional sync phase. |
-| Free cloud tier vs image volume | Supabase's free storage is small relative to generated originals and free projects may pause. Sync metadata/thumbnails by default and make originals opt-in with a meter; serious multi-device libraries will likely cost money. |
-| Vercel requests vs slow/sleeping providers | Public Spaces may cold-start beyond a serverless request window. Preserve the run locally, use async polling when the provider supports it, time out clearly, and never report success before the image is stored. |
+| Local-only persistence vs multi-device convenience | Automatic sync introduces a second identity, remote deletion semantics, conflicts, privacy exposure, and ongoing cost. Keep browser storage canonical and make backup/export/import explicit and reviewable. |
+| Browser storage vs device failure | Origin storage can be cleared by the browser or user. Surface quota/persistence health, request durable storage explicitly, and make full portable backups prominent. |
+| Netlify requests vs slow/sleeping providers | Public Spaces may cold-start beyond a serverless request window. Preserve the prepared work locally, use async polling when supported, time out clearly, and never report success before the image is stored. |
 | Reversible context vs storage growth | Immutable versions and provenance consume space. Deduplicate by hash, virtualize reads, expose explicit cleanup, and never silently discard history. |
 | Accessible drag/radial UX vs visual density | Dragging and radial menus cannot be the sole controls. Budget screen space for linear alternatives rather than treating them as later polish. |
 | Krea-like prompt controls vs exact cloning | The supplied screenshots define the prompt-centered composition and transient layer behavior. The user explicitly requires the earlier Command Center colors, so a literal color clone would contradict the brief; preserve our palette while matching the interaction model. |
@@ -635,33 +626,33 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 
 Phase 1 is accepted only when all items below are true:
 
-- [ ] The repository contains the planned Next.js/TypeScript application and documented local setup; no Supabase/Neon connection is required.
+- [x] The repository contains the planned Next.js/TypeScript application and documented local setup; no Supabase/Neon connection is required.
 - [ ] All application code, UI, schemas, styling, and assets were created for this repository from scratch; a review finds no copied prior-project implementation.
 - [ ] SkillOpt is the only approved prior-project reuse, is isolated behind project-local tooling, and is absent from the browser production bundle unless a later user-approved product requirement explicitly changes that boundary.
 - [ ] `/studio` renders a prompt-centered workspace at desktop width and a usable reflowed layout at 320 CSS pixels, using the previous graphite/teal/blue/acid-lime color system.
 - [x] A user can write/edit a prompt and open model, references, preset size, context, and element-collection settings directly from the prompt dock without a permanently visible inspector.
 - [x] Short choices open as anchored popovers; reference/element browsing opens as a modal overlay; context opens as a side sheet; every layer closes with Escape and restores focus correctly.
 - [x] Size selection exposes only Square (1:1), Portrait (4:5), Story (9:16), and Landscape (16:9) presets. No pixel dimensions or quality selector are visible or accepted.
-- [ ] A user can choose only supported normalized controls, inspect the exact final provider-bound prompt, and explicitly generate.
-- [ ] The submitted prompt hash equals the displayed final-prompt hash; a mismatch blocks submission.
-- [ ] Hugging Face OAuth uses PKCE and `openid profile inference-api`; the token is unavailable to browser JavaScript and redacted from logs.
-- [ ] The provider picker lists only runtime-verified hosted endpoints enabled by the default free-access policy, with access class, capability, health, and last-checked time.
+- [x] A user can choose only supported normalized controls, inspect the exact final provider-bound prompt, and explicitly generate.
+- [x] The submitted prompt hash equals the displayed final-prompt hash; a mismatch blocks submission.
+- [x] Hugging Face OAuth uses PKCE and `openid profile inference-api`; the token is unavailable to browser JavaScript and redacted from logs.
+- [x] The provider picker lists only runtime-verified hosted endpoints enabled by the default free-access policy, with access class, capability, health, and last-checked time.
 - [ ] At least one successful real image is generated through a hosted Hugging Face route during acceptance testing using free credit or free hosted quota available at that time.
-- [ ] A second hosted path—the public Gradio Space adapter—is contract-tested and either passes a live smoke test or is visibly disabled with its current reason; no fake result replaces it.
-- [ ] Self-hosted endpoints, local models, model downloads, dedicated endpoints, and custom GPU/server configuration are absent from UI and production configuration.
-- [ ] If every endpoint is sleeping, incompatible, rate-limited, or out of quota, the app explains the reason, preserves the prepared work, and offers refresh/retry or connect-account actions.
-- [ ] Provider output is validated, copied locally, hashed, stored in OPFS, and represented by an image asset/version before the UI reports completion.
-- [ ] Prompt, generation run, output image, provider/model/Space identity, references, controls, and provenance edges survive reload.
+- [x] A second hosted path—the public Gradio Space adapter—is contract-tested and either passes a live smoke test or is visibly disabled with its current reason; no fake result replaces it.
+- [x] Self-hosted endpoints, local models, model downloads, dedicated endpoints, and custom GPU/server configuration are absent from UI and production configuration.
+- [x] If every endpoint is sleeping, incompatible, rate-limited, or out of quota, the app explains the reason, preserves the prepared work, and offers refresh/retry or connect-account actions.
+- [x] Provider output is validated, copied locally, hashed, stored in resilient local object storage, and represented by an image asset/version before the UI reports completion.
+- [x] Prompt, generation run, output image, provider/model/Space identity, references, controls, and provenance edges survive reload.
 - [ ] Editing a saved prompt creates a new immutable version; the previous version remains inspectable.
-- [ ] There is no production mock-generation adapter, environment flag, or selectable fake provider.
-- [ ] No sampler, scheduler, execution schedule, pixel-size input, quality selector, or automatic-best-image control is present. If the Phase 2 workflow editor is pulled into Phase 1, it contains only the approved simple semantic nodes and an accessible linear equivalent.
+- [x] There is no production mock-generation adapter, environment flag, or selectable fake provider.
+- [x] No sampler, scheduler, execution schedule, pixel-size input, quality selector, or automatic-best-image control is present. If the Phase 2 workflow editor is pulled into Phase 1, it contains only the approved simple semantic nodes and an accessible linear equivalent.
 - [x] Quota-consuming bulk behavior is absent from Phase 1; single generation states the quota owner and privacy implication.
 - [ ] Keyboard-only users can compose, order/remove references, choose a provider, inspect the final prompt, generate, cancel where supported, inspect a result, and revisit history.
 - [ ] Drag interactions have non-drag alternatives; focus, dialogs, status announcements, contrast, reduced motion, zoom, and narrow reflow pass the accessibility checklist.
 - [ ] Provider errors for authentication, insufficient credit, quota/rate limit, gated model, schema change, timeout, unsafe response, and provider failure have distinct recovery copy.
 - [ ] Unit, persistence, adapter-contract, component, E2E, axe, typecheck, lint, and production build checks pass.
 - [ ] A live smoke-test record captures date, endpoint, model/Space, schema hash, duration, output type/dimensions, and free-access class without storing secrets or private prompts.
-- [ ] No application code silently deletes, overwrites, pays, syncs remotely, or applies an agent proposal.
+- [x] No application code silently deletes, overwrites, pays, syncs remotely, or applies an agent proposal.
 
 ---
 
@@ -688,9 +679,6 @@ External sources checked on 2026-07-16:
 - [fal sandbox restrictions](https://fal.ai/docs/documentation/model-apis/sandbox)
 - [Together billing credits](https://docs.together.ai/docs/billing-credits)
 - [WaveSpeed pricing behavior](https://wavespeed.ai/docs/how-pricing-works)
-- [Supabase pricing](https://supabase.com/pricing)
-- [Supabase database overview](https://supabase.com/docs/guides/database/overview)
-- [Supabase storage pricing](https://supabase.com/docs/guides/storage/pricing)
 - [WCAG 2.2 dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
 
 Pricing, quotas, supported providers, licenses, and public Space contracts are intentionally treated as volatile runtime data. Re-check them at implementation and release time.
