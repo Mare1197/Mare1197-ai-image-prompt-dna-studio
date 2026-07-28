@@ -2,6 +2,12 @@
 
 A Codex-ready product specification and implementation package for a dark-mode-first AI image creation studio with transparent prompt construction, references, variation workflows, rich history, connected chat, and one-hand radial controls.
 
+## Studio preview
+
+![AI Image Generation Command Center Studio](docs/screenshots/studio-desktop.png)
+
+The local-first Studio keeps prompt composition, exact generation review, hosted-provider selection, manual comparison, and browser storage controls in one focused workspace.
+
 ## Project documents
 
 - `AGENTS.md` — persistent Codex instructions and development rules.
