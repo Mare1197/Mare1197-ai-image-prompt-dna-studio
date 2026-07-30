@@ -1,4 +1,4 @@
-# AI Image Generation Command Center
+# Mare1197 AI Image Prompt DNA Studio
 
 A Codex-ready product specification and implementation package for a dark-mode-first AI image creation studio with transparent prompt construction, references, variation workflows, rich history, connected chat, and one-hand radial controls.
 
@@ -15,6 +15,9 @@ The local-first Studio keeps prompt composition, exact generation review, hosted
 - `docs/DIAGRAMS.md` — Mermaid and PlantUML architecture and workflow diagrams.
 - `prompts/INITIAL_BUILD_PROMPT.txt` — complete one-shot builder prompt.
 - `FIRST_CODEX_MESSAGE.txt` — recommended first message when opening the repository in Codex.
+- `CODEX-CONTINUE-PROMPT.md` — safe synchronization and phased continuation instructions.
+- `docs/specifications/00-PROJECT-INDEX.md` — index for the expanded Prompt DNA Studio specification pack.
+- `docs/specifications/10-ACCEPTANCE-CRITERIA.md` — final delivery acceptance criteria.
 
 ## Start in Codex
 
