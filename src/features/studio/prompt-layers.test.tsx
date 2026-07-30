@@ -154,6 +154,85 @@ describe("prompt dock transient layers", () => {
     expect(screen.getByText(/1 selected reference/i)).toBeInTheDocument();
   });
 
+  it("reveals a page-level drop target and imports multiple dropped images", async () => {
+    render(<StudioScreen />);
+    const first = new File(["first-dropped-image"], "drop-front.png", {
+      type: "image/png",
+    });
+    const second = new File(["second-dropped-image"], "drop-side.webp", {
+      type: "image/webp",
+    });
+    const dataTransfer = {
+      dropEffect: "none",
+      files: [first, second],
+      items: [],
+      types: ["Files"],
+    };
+
+    fireEvent.dragEnter(window, { dataTransfer });
+    expect(
+      screen.getByRole("status", { name: /drop reference images/i }),
+    ).toHaveTextContent(/drop reference images anywhere/i);
+
+    fireEvent.drop(window, { dataTransfer });
+
+    expect(
+      screen.queryByRole("status", { name: /drop reference images/i }),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByText("drop-front")).toBeInTheDocument();
+    expect(await screen.findByText("drop-side")).toBeInTheDocument();
+    expect(screen.getByText(/2 selected references/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/2 dropped references saved locally/i),
+    ).toBeInTheDocument();
+  });
+
+  it("opens selected references in a large navigable viewer with per-image intent", async () => {
+    render(<StudioScreen />);
+    fireEvent.click(screen.getByRole("button", { name: /^add images$/i }));
+    const files = [
+      new File(["viewer-first"], "viewer-front.png", { type: "image/png" }),
+      new File(["viewer-second"], "viewer-side.png", { type: "image/png" }),
+    ];
+    fireEvent.change(screen.getByLabelText(/choose reference image files/i), {
+      target: { files },
+    });
+
+    const firstPreview = await screen.findByRole("button", {
+      name: /view viewer-front/i,
+    });
+    expect(
+      screen.getByRole("button", { name: /view viewer-side/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(firstPreview);
+
+    const viewer = await screen.findByRole("dialog", { name: "viewer-front" });
+    expect(
+      await within(viewer).findByRole("img", { name: "viewer-front" }),
+    ).toBeInTheDocument();
+    const intent = within(viewer).getByRole("combobox", {
+      name: /use this reference as/i,
+    });
+    fireEvent.change(intent, { target: { value: "composition" } });
+    expect(
+      useStudioStore
+        .getState()
+        .references.find((reference) => reference.title === "viewer-front")
+        ?.role,
+    ).toBe("composition");
+
+    fireEvent.keyDown(viewer, { key: "ArrowRight" });
+    expect(
+      await screen.findByRole("dialog", { name: "viewer-side" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /previous reference/i }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: /next reference/i }),
+    ).toBeEnabled();
+  });
+
   it("keeps focus in Context and restores its trigger after dismissal", async () => {
     render(<StudioScreen />);
 

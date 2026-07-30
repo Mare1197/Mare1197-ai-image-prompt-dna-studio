@@ -17,33 +17,24 @@ import {
 } from "@/components/ui/popover";
 import type { ReferenceRole } from "@/domain/generations/types";
 import {
-  createReferenceAsset,
   listSavedReferences,
   type LocalReferenceSummary,
 } from "@/features/assets/local-assets";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Maximize2, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  importReferenceFiles,
+  mergeSelectedReferences,
+} from "../reference-import";
 import type {
   PromptLayer,
   SelectedReference,
 } from "../studio-store";
-
-const roleOptions: Array<{ value: ReferenceRole; label: string }> = [
-  { value: "generalInspiration", label: "General inspiration" },
-  { value: "style", label: "Style" },
-  { value: "composition", label: "Composition" },
-  { value: "characterIdentity", label: "Character identity" },
-  { value: "productIdentity", label: "Product identity" },
-  { value: "pose", label: "Pose" },
-  { value: "cameraAngle", label: "Camera angle" },
-  { value: "lighting", label: "Lighting" },
-  { value: "colorPalette", label: "Color palette" },
-  { value: "background", label: "Background" },
-  { value: "texture", label: "Texture" },
-  { value: "material", label: "Material" },
-  { value: "selectedDetail", label: "Selected detail" },
-];
+import {
+  referenceRoleOptions,
+  ReferenceViewerDialog,
+} from "./reference-viewer-dialog";
 
 interface ReferencePickerDialogProps {
   openLayer: PromptLayer;
@@ -64,6 +55,7 @@ export function ReferencePickerDialog({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [viewingVersionId, setViewingVersionId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setSaved(await listSavedReferences());
@@ -84,30 +76,25 @@ export function ReferencePickerDialog({
     setBusy(true);
     setMessage(null);
     try {
-      const created: SelectedReference[] = [];
-      for (const file of actualFiles) {
-        const savedReference = await createReferenceAsset(file);
-        created.push({
-          assetId: savedReference.assetId,
-          versionId: savedReference.versionId,
-          title: savedReference.title,
-          role: "generalInspiration",
-        });
+      const imported = await importReferenceFiles(actualFiles);
+      if (imported.references.length > 0) {
+        onReferencesChange(
+          mergeSelectedReferences(references, imported.references),
+        );
+        await refresh();
       }
-      onReferencesChange([
-        ...references,
-        ...created.filter(
-          (item) =>
-            !references.some(
-              (reference) => reference.versionId === item.versionId,
-            ),
-        ),
-      ]);
-      await refresh();
-      setMessage(
-        `${created.length} reference${created.length === 1 ? "" : "s"} saved locally.`,
-      );
-      if (closeAfter) onOpenLayerChange(null);
+      const successMessage =
+        imported.references.length > 0
+          ? `${imported.references.length} reference${imported.references.length === 1 ? "" : "s"} saved locally.`
+          : null;
+      const errorMessage =
+        imported.errors.length > 0
+          ? `${imported.errors.length} file${imported.errors.length === 1 ? "" : "s"} skipped: ${imported.errors[0]}`
+          : null;
+      setMessage([successMessage, errorMessage].filter(Boolean).join(" "));
+      if (closeAfter && imported.references.length > 0) {
+        onOpenLayerChange(null);
+      }
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Reference import failed.",
@@ -349,7 +336,16 @@ export function ReferencePickerDialog({
           </p>
           {references.map((reference) => (
             <span className="reference-chip" key={reference.versionId}>
-              <span title={reference.title}>{reference.title}</span>
+              <button
+                aria-label={`View ${reference.title}`}
+                className="reference-chip-preview"
+                onClick={() => setViewingVersionId(reference.versionId)}
+                title={`View ${reference.title}`}
+                type="button"
+              >
+                <Maximize2 aria-hidden="true" size={12} />
+                <span>{reference.title}</span>
+              </button>
               <label>
                 <span className="sr-only">
                   Role for {reference.title}
@@ -370,7 +366,7 @@ export function ReferencePickerDialog({
                   }
                   value={reference.role}
                 >
-                  {roleOptions.map((option) => (
+                  {referenceRoleOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
@@ -379,6 +375,7 @@ export function ReferencePickerDialog({
               </label>
               <button
                 aria-label={`Remove ${reference.title}`}
+                className="reference-chip-remove"
                 onClick={() =>
                   onReferencesChange(
                     references.filter(
@@ -393,6 +390,14 @@ export function ReferencePickerDialog({
             </span>
           ))}
         </div>
+      ) : null}
+      {viewingVersionId ? (
+        <ReferenceViewerDialog
+          activeVersionId={viewingVersionId}
+          references={references}
+          onActiveVersionChange={setViewingVersionId}
+          onReferencesChange={onReferencesChange}
+        />
       ) : null}
     </>
   );

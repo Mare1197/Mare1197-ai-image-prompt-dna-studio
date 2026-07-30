@@ -526,7 +526,9 @@ Each phase must ship a usable path through UI, domain, persistence, adapters, an
 - [x] Added explicit project membership editing. Assignment and removal version both the member asset and project, retain historical relationship edges, and never silently assign new work.
 - [x] Bounded History/Library/Projects reads to 48 assets per page, bulk-resolved current versions, added Load more, and applied `content-visibility` to long card grids.
 - [x] Hardened encrypted session parsing by rejecting invalid or non-canonical base64url before AES-GCM decryption.
-- [x] Browser QA covered reference import/persistence, project creation and membership, archive/restore, version history, console health, and a 390×844 no-overflow layout. Typecheck, lint, 113 tests, and the optimized production build pass.
+- [x] Added one page-level reference drop target that appears only while files are dragged over the Studio. It accepts multiple images over the canvas, prompt dock, or surrounding Studio chrome and retains native file-picker and clipboard alternatives.
+- [x] Added a full-size per-reference viewer using the generation viewer's media-first layout. Each selected reference has an independent intent control, local metadata, original-image action, reversible prompt removal, arrow-key/toolbar navigation, and a selected-reference thumbnail rail.
+- [x] Browser QA covered reference import/persistence, viewer intent persistence, project creation and membership, archive/restore, version history, console health, and a 390×844 no-overflow layout. Typecheck, lint, 115 tests, and the optimized production build pass.
 - [ ] Reference-conditioned hosted generation remains unavailable until a runtime-verified adapter contract accepts image input. No current endpoint is falsely marked compatible and no selected reference is silently discarded.
 - [ ] A true windowed/virtualized grid beyond bounded pagination and a live quota-consuming provider smoke record remain in later slices.
 

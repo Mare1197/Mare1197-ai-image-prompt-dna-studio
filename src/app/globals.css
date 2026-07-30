@@ -669,6 +669,62 @@ figure {
   object-fit: cover;
 }
 
+.studio-drop-overlay {
+  display: grid;
+  position: fixed;
+  z-index: 90;
+  inset: 8px;
+  place-items: center;
+  border: 1px solid rgb(39 212 203 / 0.72);
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 54px);
+  background: rgb(6 10 12 / 0.88);
+  box-shadow:
+    inset 0 0 0 7px rgb(39 212 203 / 0.04),
+    0 34px 120px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+  backdrop-filter: blur(18px);
+  animation: overlay-in 150ms ease-out;
+}
+
+.studio-drop-target {
+  display: flex;
+  width: min(760px, 100%);
+  min-height: min(390px, 58vh);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px dashed rgb(39 212 203 / 0.62);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(39 212 203 / 0.09), transparent 44%),
+    rgb(9 13 15 / 0.76);
+  text-align: center;
+}
+
+.studio-drop-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 7px;
+  place-items: center;
+  border: 1px solid rgb(39 212 203 / 0.36);
+  border-radius: 16px;
+  background: rgb(39 212 203 / 0.08);
+  color: var(--teal);
+}
+
+.studio-drop-target strong {
+  font-size: clamp(1.05rem, 2.3vw, 1.48rem);
+  letter-spacing: -0.03em;
+}
+
+.studio-drop-target > span:last-child {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
 .prompt-dock {
   position: sticky;
   z-index: 10;
@@ -1344,12 +1400,6 @@ figure {
   white-space: nowrap;
 }
 
-.reference-chip > span {
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .reference-chip select {
   max-width: 130px;
   border: 0;
@@ -1363,7 +1413,29 @@ figure {
   color: var(--text);
 }
 
-.reference-chip > button {
+.reference-chip-preview {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 174px;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.reference-chip-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reference-chip-preview:hover {
+  color: var(--teal);
+}
+
+.reference-chip-remove {
   display: inline-grid;
   width: 21px;
   height: 21px;
@@ -1374,7 +1446,7 @@ figure {
   color: var(--muted);
 }
 
-.reference-chip > button:hover {
+.reference-chip-remove:hover {
   background: rgb(255 255 255 / 0.07);
   color: var(--text);
 }
@@ -1465,6 +1537,250 @@ figure {
 
 .reference-library-card small {
   font-size: 0.62rem;
+}
+
+.reference-viewer-dialog {
+  display: grid;
+  width: min(1240px, calc(100vw - 32px));
+  height: min(850px, calc(100vh - 32px));
+  max-height: calc(100vh - 32px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: 0;
+}
+
+.reference-viewer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgb(13 17 19 / 0.96);
+}
+
+.reference-viewer-header h2 {
+  margin-top: 3px;
+  font-size: 1.12rem;
+  letter-spacing: -0.03em;
+}
+
+.reference-viewer-header [id^="radix-"] + p {
+  max-width: 640px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.reference-viewer-navigation {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.reference-viewer-navigation button,
+.reference-viewer-actions button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 9px;
+  background: var(--surface-raised);
+  color: var(--muted-strong);
+  font-size: 0.66rem;
+}
+
+.reference-viewer-navigation button {
+  width: 34px;
+  padding: 0;
+}
+
+.reference-viewer-navigation button:hover:not(:disabled),
+.reference-viewer-actions button:hover:not(:disabled) {
+  border-color: rgb(39 212 203 / 0.4);
+  color: var(--text);
+}
+
+.reference-viewer-navigation button:disabled,
+.reference-viewer-actions button:disabled {
+  opacity: 0.38;
+}
+
+.reference-viewer-body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.reference-viewer-canvas {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+  padding: 22px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.012) 1px, transparent 1px),
+    #080b0d;
+  background-size: 42px 42px;
+}
+
+.reference-viewer-canvas img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 9px;
+  object-fit: contain;
+  box-shadow: 0 24px 90px rgb(0 0 0 / 0.56);
+}
+
+.reference-viewer-canvas > p,
+.reference-viewer-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.reference-viewer-loading svg {
+  color: var(--teal);
+}
+
+.reference-viewer-inspector {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  padding: 20px;
+  background: rgb(13 17 19 / 0.96);
+}
+
+.reference-viewer-field {
+  display: grid;
+  gap: 7px;
+}
+
+.reference-viewer-field label {
+  font-size: 0.72rem;
+  font-weight: 760;
+}
+
+.reference-viewer-field select {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.72rem;
+}
+
+.reference-viewer-field p {
+  color: var(--muted);
+  font-size: 0.65rem;
+  line-height: 1.5;
+}
+
+.reference-viewer-metadata {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+
+.reference-viewer-metadata div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 0;
+}
+
+.reference-viewer-metadata dt {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.reference-viewer-metadata dd {
+  overflow: hidden;
+  color: var(--muted-strong);
+  font-size: 0.63rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-viewer-actions {
+  display: grid;
+  gap: 7px;
+  margin-top: auto;
+}
+
+.reference-viewer-actions .reference-viewer-remove {
+  border-color: rgb(255 113 113 / 0.28);
+  color: #ffabab;
+}
+
+.reference-viewer-filmstrip {
+  display: flex;
+  min-height: 82px;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: rgb(9 12 14 / 0.96);
+  scrollbar-width: thin;
+}
+
+.reference-viewer-filmstrip button {
+  display: grid;
+  position: relative;
+  width: 78px;
+  height: 60px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--surface);
+  color: var(--muted-strong);
+}
+
+.reference-viewer-filmstrip button[aria-pressed="true"] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px rgb(66 156 255 / 0.28);
+}
+
+.reference-viewer-filmstrip img {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.reference-viewer-filmstrip span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  padding: 3px 4px;
+  background: rgb(5 8 10 / 0.82);
+  font-size: 0.52rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dock-assist-warning {
@@ -2531,6 +2847,27 @@ figure {
     bottom: auto;
   }
 
+  .reference-viewer-dialog {
+    height: calc(100vh - 18px);
+    max-height: calc(100vh - 18px);
+  }
+
+  .reference-viewer-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(280px, 1fr) auto;
+    overflow-y: auto;
+  }
+
+  .reference-viewer-inspector {
+    overflow: visible;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .reference-viewer-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .workspace-browser {
     min-height: calc(100vh - 68px);
     padding: 18px 14px;
@@ -2653,6 +2990,59 @@ figure {
     max-height: calc(100vh - 18px);
     border-radius: 14px;
     padding: 16px;
+  }
+
+  .reference-viewer-dialog {
+    width: calc(100vw - 18px);
+    padding: 0;
+  }
+
+  .reference-viewer-header {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .reference-viewer-header [id^="radix-"] + p {
+    display: none;
+  }
+
+  .reference-viewer-navigation button {
+    width: 31px;
+    min-height: 31px;
+  }
+
+  .reference-viewer-body {
+    grid-template-rows: minmax(220px, 46vh) auto;
+  }
+
+  .reference-viewer-canvas {
+    padding: 12px;
+  }
+
+  .reference-viewer-inspector {
+    gap: 13px;
+    padding: 14px;
+  }
+
+  .reference-viewer-filmstrip {
+    min-height: 72px;
+    padding: 7px 10px;
+  }
+
+  .reference-viewer-filmstrip button {
+    width: 66px;
+    height: 54px;
+  }
+
+  .studio-drop-overlay {
+    inset: 4px;
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .studio-drop-target {
+    min-height: 58vh;
+    padding: 20px;
   }
 
   .asset-detail-dialog {

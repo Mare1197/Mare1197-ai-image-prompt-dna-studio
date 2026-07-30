@@ -25,6 +25,7 @@ import {
   PromptDock,
 } from "./components/prompt-dock";
 import { GenerationConfirmationDialog } from "./components/generation-confirmation-dialog";
+import { ReferenceDropZone } from "./components/reference-drop-zone";
 import { StorageRecoveryDialog } from "./components/storage-recovery-dialog";
 import {
   imageObjectUrl,
@@ -41,6 +42,10 @@ import {
   toggleFavoriteAsset,
 } from "@/features/assets/local-assets";
 import { subscribeToWorkspaceChanges } from "@/infrastructure/local/cross-tab-lock";
+import {
+  importReferenceFiles,
+  mergeSelectedReferences,
+} from "./reference-import";
 import { useStudioStore } from "./studio-store";
 
 interface DisplayImage extends RecentLocalImage {
@@ -354,6 +359,34 @@ export function StudioScreen() {
     }
   };
 
+  const importDroppedReferences = useCallback(
+    async (files: readonly File[]) => {
+      setActionMessage(
+        `Importing ${files.length} dropped image${files.length === 1 ? "" : "s"}…`,
+      );
+      const imported = await importReferenceFiles(files);
+      if (imported.references.length > 0) {
+        const currentReferences = useStudioStore.getState().references;
+        setReferences(
+          mergeSelectedReferences(currentReferences, imported.references),
+        );
+      }
+      const successMessage =
+        imported.references.length > 0
+          ? `${imported.references.length} dropped reference${imported.references.length === 1 ? "" : "s"} saved locally and attached to this prompt.`
+          : null;
+      const errorMessage =
+        imported.errors.length > 0
+          ? `${imported.errors.length} file${imported.errors.length === 1 ? "" : "s"} skipped: ${imported.errors[0]}`
+          : null;
+      setActionMessage(
+        [successMessage, errorMessage].filter(Boolean).join(" ") ||
+          "No reference images were imported.",
+      );
+    },
+    [setReferences],
+  );
+
   return (
     <AppShell
       focusMode={focusMode}
@@ -632,6 +665,7 @@ export function StudioScreen() {
         open={storageOpen}
         onOpenChange={setStorageOpen}
       />
+      <ReferenceDropZone onFilesDropped={importDroppedReferences} />
     </AppShell>
   );
 }
