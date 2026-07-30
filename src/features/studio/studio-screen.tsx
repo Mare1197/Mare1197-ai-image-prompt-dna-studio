@@ -4,10 +4,14 @@
 
 import { AppShell } from "@/components/layout/app-shell";
 import {
+  Copy,
+  Download,
   Expand,
   Focus,
   HardDrive,
+  Heart,
   ImageIcon,
+  ImagePlus,
   Layers3,
   LoaderCircle,
   Maximize2,
@@ -16,7 +20,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PromptDock } from "./components/prompt-dock";
+import {
+  composeProviderBoundText,
+  PromptDock,
+} from "./components/prompt-dock";
 import { GenerationConfirmationDialog } from "./components/generation-confirmation-dialog";
 import { StorageRecoveryDialog } from "./components/storage-recovery-dialog";
 import {
@@ -28,6 +35,11 @@ import {
   type ProviderGenerationResponse,
   type RecentLocalImage,
 } from "./studio-persistence";
+import {
+  createReferenceFromImage,
+  preservePromptDraft,
+  toggleFavoriteAsset,
+} from "@/features/assets/local-assets";
 import { subscribeToWorkspaceChanges } from "@/infrastructure/local/cross-tab-lock";
 import { useStudioStore } from "./studio-store";
 
@@ -47,7 +59,7 @@ export function StudioScreen() {
   const preparedIntent = useStudioStore((state) => state.preparedIntent);
   const preset = useStudioStore((state) => state.preset);
   const prompt = useStudioStore((state) => state.prompt);
-  const referenceFiles = useStudioStore((state) => state.referenceFiles);
+  const references = useStudioStore((state) => state.references);
   const selectedEndpoint = useStudioStore((state) => state.selectedEndpoint);
   const viewMode = useStudioStore((state) => state.viewMode);
   const setContext = useStudioStore((state) => state.setContext);
@@ -59,15 +71,15 @@ export function StudioScreen() {
   const setPreparedIntent = useStudioStore((state) => state.setPreparedIntent);
   const setPreset = useStudioStore((state) => state.setPreset);
   const setPrompt = useStudioStore((state) => state.setPrompt);
-  const setReferenceFiles = useStudioStore(
-    (state) => state.setReferenceFiles,
-  );
+  const setReferences = useStudioStore((state) => state.setReferences);
   const setSelectedEndpoint = useStudioStore(
     (state) => state.setSelectedEndpoint,
   );
   const setViewMode = useStudioStore((state) => state.setViewMode);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [compareSelection, setCompareSelection] = useState<string[]>([]);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [generationState, setGenerationState] =
     useState<GenerationUiState>("idle");
@@ -115,6 +127,7 @@ export function StudioScreen() {
           setContext(draft.context);
           setPreset(draft.preset);
           setPreferredEndpointId(draft.selectedEndpointId);
+          setReferences(draft.references);
         }
         await loadRecent();
         if (active) setHydrated(true);
@@ -133,6 +146,7 @@ export function StudioScreen() {
     setPreferredEndpointId,
     setPreset,
     setPrompt,
+    setReferences,
   ]);
 
   useEffect(() => {
@@ -143,6 +157,7 @@ export function StudioScreen() {
         context,
         preset,
         selectedEndpointId: selectedEndpoint?.id ?? preferredEndpointId,
+        references: [...references],
       });
     }, 450);
     return () => window.clearTimeout(timeout);
@@ -152,6 +167,7 @@ export function StudioScreen() {
     preferredEndpointId,
     preset,
     prompt,
+    references,
     selectedEndpoint,
   ]);
 
@@ -171,6 +187,11 @@ export function StudioScreen() {
     setGenerationState("generating");
 
     try {
+      if (!navigator.onLine) {
+        throw new Error(
+          "You are offline. Your prompt and references remain saved locally; reconnect and retry.",
+        );
+      }
       const response = await fetch("/api/generations", {
         method: "POST",
         headers: {
@@ -183,6 +204,10 @@ export function StudioScreen() {
           providerBoundPrompt: preparedIntent.finalPrompt.providerBoundText,
           promptSha256: preparedIntent.finalPrompt.sha256,
           preset: preparedIntent.preset,
+          references: preparedIntent.references.map((reference) => ({
+            versionId: reference.versionId,
+            role: reference.role,
+          })),
           confirmed: true,
         }),
         signal: controller.signal,
@@ -204,6 +229,7 @@ export function StudioScreen() {
         finalPrompt: preparedIntent.finalPrompt,
         preset: preparedIntent.preset,
         endpoint: preparedIntent.endpoint,
+        references: preparedIntent.references,
         response: result,
       });
       await loadRecent();
@@ -226,16 +252,107 @@ export function StudioScreen() {
     }
   };
 
-  const newSession = () => {
+  const newSession = async () => {
+    try {
+      await preservePromptDraft({
+        prompt,
+        exactPrompt: composeProviderBoundText(prompt, context),
+        context,
+        preset,
+        references: references.map((reference) => ({
+          versionId: reference.versionId,
+          role: reference.role,
+        })),
+      });
+    } catch (error) {
+      setActionMessage(
+        error instanceof Error
+          ? `New session was not started: ${error.message}`
+          : "New session was not started because the draft could not be preserved.",
+      );
+      return;
+    }
     setPrompt("");
     setContext({ projectIntent: "", visualDirection: "" });
-    setReferenceFiles([]);
+    setReferences([]);
     setPreparedIntent(null);
+    setCompareSelection([]);
     setViewMode("create");
+    setActionMessage(
+      prompt.trim()
+        ? "Previous prompt preserved in History."
+        : "New Studio session ready.",
+    );
   };
 
   const activeImage = images[activeIndex] ?? null;
-  const compareImages = images.slice(0, Math.min(4, images.length));
+  const compareImages = images.filter((image) =>
+    compareSelection.includes(image.assetId),
+  );
+
+  const downloadActiveImage = () => {
+    if (!activeImage) return;
+    const link = document.createElement("a");
+    link.href = activeImage.url;
+    link.download = `${activeImage.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${activeImage.mimeType === "image/jpeg" ? "jpg" : activeImage.mimeType.split("/")[1] || "png"}`;
+    link.click();
+    setActionMessage("Image download started.");
+  };
+
+  const copyActivePrompt = async () => {
+    if (!activeImage) return;
+    try {
+      await navigator.clipboard.writeText(activeImage.exactPrompt);
+      setActionMessage("Exact prompt copied.");
+    } catch {
+      setActionMessage("Clipboard access was unavailable. The prompt remains saved.");
+    }
+  };
+
+  const cloneActivePrompt = () => {
+    if (!activeImage) return;
+    setPrompt(activeImage.exactPrompt);
+    setPreparedIntent(null);
+    setViewMode("create");
+    setActionMessage("Exact prompt cloned into a new editable draft.");
+  };
+
+  const favoriteActiveImage = async () => {
+    if (!activeImage) return;
+    try {
+      await toggleFavoriteAsset(activeImage.assetId);
+      await loadRecent();
+      setActionMessage("Favorite status saved as a new asset version.");
+    } catch (error) {
+      setActionMessage(
+        error instanceof Error ? error.message : "Favorite could not be saved.",
+      );
+    }
+  };
+
+  const attachActiveImageAsReference = async () => {
+    if (!activeImage) return;
+    try {
+      const reference = await createReferenceFromImage(activeImage.assetId);
+      setReferences([
+        ...references,
+        {
+          assetId: reference.assetId,
+          versionId: reference.versionId,
+          title: reference.title,
+          role: "generalInspiration",
+        },
+      ]);
+      setViewMode("create");
+      setActionMessage("Result saved and attached as a reusable reference.");
+    } catch (error) {
+      setActionMessage(
+        error instanceof Error
+          ? error.message
+          : "The result could not be turned into a reference.",
+      );
+    }
+  };
 
   return (
     <AppShell
@@ -300,7 +417,7 @@ export function StudioScreen() {
             <button
               aria-label="New session"
               className="new-session-button"
-              onClick={newSession}
+              onClick={() => void newSession()}
               type="button"
             >
               <Plus aria-hidden="true" size={16} />
@@ -360,8 +477,12 @@ export function StudioScreen() {
             ) : (
               <StageEmpty
                 icon={<Layers3 size={23} />}
-                title="Generate at least two images to compare"
-                description="Compare mode stays manual. The Studio never picks a winner for you."
+                title={
+                  images.length >= 2
+                    ? "Choose two or more images below"
+                    : "Generate at least two images to compare"
+                }
+                description="Select any two to four thumbnails below. Compare mode stays manual; the Studio never picks a winner."
               />
             )
           ) : null}
@@ -386,6 +507,37 @@ export function StudioScreen() {
                     <Maximize2 aria-hidden="true" size={16} />
                   </button>
                 </div>
+                <div
+                  className="result-action-bar"
+                  aria-label="Result actions"
+                >
+                  <button onClick={downloadActiveImage} type="button">
+                    <Download aria-hidden="true" size={14} />
+                    Download
+                  </button>
+                  <button onClick={() => void copyActivePrompt()} type="button">
+                    <Copy aria-hidden="true" size={14} />
+                    Copy prompt
+                  </button>
+                  <button onClick={cloneActivePrompt} type="button">
+                    <Sparkles aria-hidden="true" size={14} />
+                    Clone
+                  </button>
+                  <button
+                    onClick={() => void attachActiveImageAsReference()}
+                    type="button"
+                  >
+                    <ImagePlus aria-hidden="true" size={14} />
+                    Use as reference
+                  </button>
+                  <button
+                    onClick={() => void favoriteActiveImage()}
+                    type="button"
+                  >
+                    <Heart aria-hidden="true" size={14} />
+                    Favorite
+                  </button>
+                </div>
               </div>
             ) : (
               <StageEmpty
@@ -405,13 +557,30 @@ export function StudioScreen() {
               <div className="filmstrip-scroll">
                 {images.map((image, index) => (
                   <button
-                    aria-label={`Open ${image.title}`}
-                    aria-pressed={activeIndex === index}
+                    aria-label={
+                      viewMode === "compare"
+                        ? `${compareSelection.includes(image.assetId) ? "Remove" : "Add"} ${image.title} ${compareSelection.includes(image.assetId) ? "from" : "to"} comparison`
+                        : `Open ${image.title}`
+                    }
+                    aria-pressed={
+                      viewMode === "compare"
+                        ? compareSelection.includes(image.assetId)
+                        : activeIndex === index
+                    }
                     className="filmstrip-item"
                     key={image.assetId}
                     onClick={() => {
-                      setActiveIndex(index);
-                      if (viewMode === "compare") setViewMode("review");
+                      if (viewMode === "compare") {
+                        setCompareSelection((current) =>
+                          current.includes(image.assetId)
+                            ? current.filter((id) => id !== image.assetId)
+                            : current.length < 4
+                              ? [...current, image.assetId]
+                              : current,
+                        );
+                      } else {
+                        setActiveIndex(index);
+                      }
                     }}
                     type="button"
                   >
@@ -429,20 +598,25 @@ export function StudioScreen() {
           preferredEndpointId={preferredEndpointId}
           preset={preset}
           prompt={prompt}
-          referenceFiles={referenceFiles}
+          references={references}
           selectedEndpoint={selectedEndpoint}
           onContextChange={setContext}
           onOpenLayerChange={setOpenLayer}
           onPreparedIntent={setPreparedIntent}
           onPresetChange={setPreset}
           onPromptChange={setPrompt}
-          onReferenceFilesChange={setReferenceFiles}
+          onReferencesChange={setReferences}
           onSelectedEndpointChange={setSelectedEndpoint}
         />
 
         {preparedIntent && generationState === "idle" ? (
           <p className="intent-status" role="status">
             Exact prompt prepared. Review the quota before generation.
+          </p>
+        ) : null}
+        {actionMessage ? (
+          <p className="action-status" role="status">
+            {actionMessage}
           </p>
         ) : null}
       </main>

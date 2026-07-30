@@ -512,6 +512,24 @@ The application has no mock-generation mode. Recorded fixtures and contract doub
 
 Each phase must ship a usable path through UI, domain, persistence, adapters, and tests. Do not build all infrastructure first.
 
+### 2026-07-30 — References + History vertical slice
+
+- [x] Replaced session-only `File` references with content-addressed first-class reference assets. Imported PNG, JPEG, WebP, and GIF files are validated, hashed, stored in OPFS/IndexedDB fallback, listed in the saved-reference dialog, role-labeled, removable, and restored with the Studio draft.
+- [x] Added an explicit hosted-capability boundary. Current verified text-to-image routes display why references cannot be submitted and disable generation until references are removed; the generation API independently rejects unsupported reference metadata and confirms that no reference bytes were uploaded.
+- [x] Added real `/history`, `/library`, and `/projects` routes with local IndexedDB read models, active navigation, search/type filters, responsive asset cards, immutable favorite changes, prompt reuse, and local project creation.
+- [x] Preserve non-empty Studio drafts as immutable prompt assets before New session clears the composer. Preservation failure keeps the current session intact.
+- [x] Replaced automatic first-four comparison with deliberate two-to-four image selection. No winner or default candidate is chosen.
+- [x] Added local result actions for download, exact-prompt copy, prompt cloning, favorite versioning, and creating a reusable reference from a generated image.
+- [x] Added offline-specific generation recovery copy, reference size/type validation, accessible roles/removal controls, and focused capability/persistence tests.
+- [x] Added native visible file controls plus a keyboard-first clipboard paste path. Both imports become the same validated, content-addressed local reference assets; clipboard import was verified end to end in the in-app browser and survives refresh.
+- [x] Added focused asset details with overview metadata, immutable version/activity timelines, relationship links, archive confirmation, and reversible restore.
+- [x] Added explicit project membership editing. Assignment and removal version both the member asset and project, retain historical relationship edges, and never silently assign new work.
+- [x] Bounded History/Library/Projects reads to 48 assets per page, bulk-resolved current versions, added Load more, and applied `content-visibility` to long card grids.
+- [x] Hardened encrypted session parsing by rejecting invalid or non-canonical base64url before AES-GCM decryption.
+- [x] Browser QA covered reference import/persistence, project creation and membership, archive/restore, version history, console health, and a 390×844 no-overflow layout. Typecheck, lint, 113 tests, and the optimized production build pass.
+- [ ] Reference-conditioned hosted generation remains unavailable until a runtime-verified adapter contract accepts image input. No current endpoint is falsely marked compatible and no selected reference is silently discarded.
+- [ ] A true windowed/virtualized grid beyond bounded pagination and a live quota-consuming provider smoke record remain in later slices.
+
 ### Phase 1 — Local studio with real hosted generation
 
 - [x] Scaffold the typed Next.js application, quality commands, compact app shell, and prompt-centered studio from an empty source tree. (2026-07-21: Task 1 foundation; `/studio` route, responsive empty stage/history rail/prompt dock, semantic tokens, and focused component test.)

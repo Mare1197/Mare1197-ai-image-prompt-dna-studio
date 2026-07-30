@@ -45,14 +45,16 @@ interface PromptDockProps {
   preset: PresetSize;
   prompt: string;
   preferredEndpointId: string | null;
-  referenceFiles: readonly File[];
+  references: PreparedGenerationIntent["references"];
   selectedEndpoint: ProviderEndpoint | null;
   onContextChange: (context: StudioContext) => void;
   onOpenLayerChange: (layer: PromptLayer) => void;
   onPreparedIntent: (intent: PreparedGenerationIntent) => void;
   onPresetChange: (preset: PresetSize) => void;
   onPromptChange: (prompt: string) => void;
-  onReferenceFilesChange: (files: readonly File[]) => void;
+  onReferencesChange: (
+    references: PreparedGenerationIntent["references"],
+  ) => void;
   onSelectedEndpointChange: (endpoint: ProviderEndpoint) => void;
 }
 
@@ -62,14 +64,14 @@ export function PromptDock({
   preset,
   prompt,
   preferredEndpointId,
-  referenceFiles,
+  references,
   selectedEndpoint,
   onContextChange,
   onOpenLayerChange,
   onPreparedIntent,
   onPresetChange,
   onPromptChange,
-  onReferenceFilesChange,
+  onReferencesChange,
   onSelectedEndpointChange,
 }: PromptDockProps) {
   const addImagesTriggerRef = useRef<HTMLButtonElement>(null);
@@ -86,7 +88,7 @@ export function PromptDock({
       finalPrompt,
       endpoint: selectedEndpoint,
       preset,
-      referenceFiles,
+      references,
     });
   };
 
@@ -128,10 +130,10 @@ export function PromptDock({
           />
           <ReferencePickerDialog
             openLayer={openLayer}
-            referenceFiles={referenceFiles}
+            references={references}
             triggerRef={addImagesTriggerRef}
             onOpenLayerChange={onOpenLayerChange}
-            onReferenceFilesChange={onReferenceFilesChange}
+            onReferencesChange={onReferencesChange}
           />
           <PresetSizePopover
             open={openLayer === "preset-size"}
@@ -153,7 +155,11 @@ export function PromptDock({
         <button
           aria-label="Generate"
           className="generate-button"
-          disabled={!prompt.trim() || !selectedEndpoint}
+          disabled={
+            !prompt.trim() ||
+            !selectedEndpoint ||
+            (references.length > 0 && !selectedEndpoint.supportsReferences)
+          }
           onClick={prepareIntent}
           type="button"
         >
@@ -163,6 +169,11 @@ export function PromptDock({
       </div>
       {!selectedEndpoint ? (
         <p className="dock-assist">Choose a live hosted model to prepare generation.</p>
+      ) : references.length > 0 && !selectedEndpoint.supportsReferences ? (
+        <p className="dock-assist dock-assist-warning" role="alert">
+          This verified text-to-image route does not accept reference images.
+          Remove them or choose a route marked reference-compatible.
+        </p>
       ) : null}
       <QuotaPrivacyNotice />
     </section>

@@ -13,6 +13,7 @@ import type {
   GenerationRun,
   GenerationRunId,
   ProviderEndpoint,
+  ReferenceRole,
 } from "@/domain/generations/types";
 import type { FinalPromptSnapshot } from "@/domain/prompts/final-prompt";
 import { DexieAssetRepository } from "@/infrastructure/local/dexie-asset-repository";
@@ -21,7 +22,11 @@ import {
   announceWorkspaceChange,
   withWorkspaceWriteLock,
 } from "@/infrastructure/local/cross-tab-lock";
-import type { PresetSize, StudioContext } from "./studio-store";
+import type {
+  PresetSize,
+  SelectedReference,
+  StudioContext,
+} from "./studio-store";
 
 const actor: ActorRef = { type: "user", id: "local-user" };
 const DRAFT_KEY = "studio:draft";
@@ -31,6 +36,7 @@ export interface StudioDraft {
   context: StudioContext;
   preset: PresetSize;
   selectedEndpointId: string | null;
+  references: SelectedReference[];
 }
 
 export interface ProviderGenerationResponse {
@@ -77,6 +83,7 @@ export async function persistGenerationResult(input: {
   finalPrompt: FinalPromptSnapshot;
   preset: PresetSize;
   endpoint: ProviderEndpoint;
+  references: readonly SelectedReference[];
   response: ProviderGenerationResponse;
 }): Promise<RecentLocalImage[]> {
   const { database, objectStore } = getLocalRuntime();
@@ -113,6 +120,9 @@ export async function persistGenerationResult(input: {
           sourceText: input.sourcePrompt,
           presetSize: input.preset,
           exactPromptSha256: input.finalPrompt.sha256,
+          referenceVersionIds: input.references.map(
+            (reference) => reference.versionId,
+          ),
         },
       },
       contentRefs: [],
@@ -132,6 +142,30 @@ export async function persistGenerationResult(input: {
 
     const recentImages: RecentLocalImage[] = [];
     const imageAssetIds: AssetId[] = [];
+    const validReferences = (
+      await Promise.all(
+        input.references.map(async (reference) => {
+          const version = await database.assetVersions.get(
+            reference.versionId as AssetVersionId,
+          );
+          return version?.kind === "reference"
+            ? {
+                assetId: version.assetId,
+                versionId: version.id,
+                role: reference.role,
+              }
+            : null;
+        }),
+      )
+    ).filter(
+      (
+        reference,
+      ): reference is {
+        assetId: AssetId;
+        versionId: AssetVersionId;
+        role: ReferenceRole;
+      } => reference !== null,
+    );
 
     for (const [index, output] of input.response.outputs.entries()) {
       const bytes = base64ToBytes(output.bytesBase64);
@@ -178,6 +212,9 @@ export async function persistGenerationResult(input: {
               exactPromptSha256: input.finalPrompt.sha256,
               providerSha256: output.providerSha256,
               presetSize: input.preset,
+              referenceVersionIds: validReferences.map(
+                (reference) => reference.versionId,
+              ),
             },
             visualAnalysisStatus: "not-requested",
           },
@@ -195,6 +232,16 @@ export async function persistGenerationResult(input: {
             promptVersionId,
             now,
           ),
+          ...validReferences.map((reference) => ({
+            id: crypto.randomUUID(),
+            relation: "usesReference" as const,
+            fromAssetId: imageAssetId,
+            fromVersionId: imageVersionId,
+            toAssetId: reference.assetId,
+            toVersionId: reference.versionId,
+            metadata: { role: reference.role },
+            createdAt: now,
+          })),
         ],
         events: [
           eventFor(
@@ -282,12 +329,17 @@ export async function persistGenerationResult(input: {
       normalizedControls: {
         presetSize: input.preset,
         outputCount: input.response.outputs.length,
-        references: [],
+        references: validReferences.map((reference) => ({
+          versionId: reference.versionId,
+          role: reference.role,
+        })),
         variationStrength: null,
         safetyAcknowledged: true,
       },
       providerRequestSha256: input.response.providerRequestSha256,
-      referenceVersionIds: [],
+      referenceVersionIds: validReferences.map(
+        (reference) => reference.versionId,
+      ),
       status: "completed",
       quotaClass: input.endpoint.quotaClass,
       remoteJobId: null,
@@ -405,6 +457,18 @@ function extensionForMimeType(mimeType: string): string {
 function isStudioDraft(value: unknown): value is StudioDraft {
   if (!value || typeof value !== "object") return false;
   const draft = value as Partial<StudioDraft>;
+  const referencesValid =
+    draft.references === undefined ||
+    (Array.isArray(draft.references) &&
+      draft.references.every(
+        (reference) =>
+          reference &&
+          typeof reference.assetId === "string" &&
+          typeof reference.versionId === "string" &&
+          typeof reference.title === "string" &&
+          typeof reference.role === "string",
+      ));
+  if (draft.references === undefined) draft.references = [];
   return (
     typeof draft.prompt === "string" &&
     typeof draft.context?.projectIntent === "string" &&
@@ -413,6 +477,7 @@ function isStudioDraft(value: unknown): value is StudioDraft {
       draft.preset ?? "",
     ) &&
     (draft.selectedEndpointId === null ||
-      typeof draft.selectedEndpointId === "string")
+      typeof draft.selectedEndpointId === "string") &&
+    referencesValid
   );
 }

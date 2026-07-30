@@ -23,6 +23,29 @@ const generationRequestSchema = z.object({
   providerBoundPrompt: z.string().trim().min(1).max(24_000),
   promptSha256: z.string().regex(/^[0-9a-f]{64}$/),
   preset: z.enum(["square", "portrait", "story", "landscape"]),
+  references: z
+    .array(
+      z.object({
+        versionId: z.string().min(3).max(256),
+        role: z.enum([
+          "style",
+          "characterIdentity",
+          "productIdentity",
+          "pose",
+          "composition",
+          "cameraAngle",
+          "lighting",
+          "colorPalette",
+          "background",
+          "texture",
+          "material",
+          "selectedDetail",
+          "generalInspiration",
+        ]),
+      }),
+    )
+    .max(8)
+    .default([]),
   confirmed: z.literal(true),
 });
 
@@ -41,6 +64,17 @@ export async function POST(request: Request): Promise<Response> {
       return NextResponse.json(
         { error: "The reviewed prompt no longer matches its checksum" },
         { status: 409 },
+      );
+    }
+    if (input.references.length > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This hosted text-to-image route does not accept reference images. Your saved references were not uploaded.",
+          code: "unsupported-reference-input",
+          retryable: false,
+        },
+        { status: 422 },
       );
     }
 

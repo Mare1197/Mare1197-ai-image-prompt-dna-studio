@@ -22,7 +22,7 @@ export type ProviderSession = z.infer<typeof providerSessionSchema>;
 export type EncryptedOAuthAttempt = z.infer<typeof oauthAttemptSchema>;
 
 export function parseEncryptionKey(encoded: string): Uint8Array {
-  const bytes = Buffer.from(encoded, "base64url");
+  const bytes = decodeCanonicalBase64Url(encoded);
   if (bytes.length !== 32) {
     throw new Error("HF_SESSION_ENCRYPTION_KEY must be 32 base64url-encoded bytes");
   }
@@ -90,17 +90,29 @@ async function openJson(sealed: string, rawKey: Uint8Array): Promise<unknown> {
   if (version !== "v1" || !ivPart || !ciphertextPart || extra) {
     throw new Error("Invalid encrypted provider session");
   }
-  const iv = Buffer.from(ivPart, "base64url");
+  const iv = decodeCanonicalBase64Url(ivPart);
   if (iv.length !== 12) throw new Error("Invalid AES-GCM IV");
+  const ciphertext = decodeCanonicalBase64Url(ciphertextPart);
   const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, [
     "decrypt",
   ]);
   const plaintext = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     key,
-    Buffer.from(ciphertextPart, "base64url"),
+    ciphertext,
   );
   return JSON.parse(new TextDecoder().decode(plaintext));
+}
+
+function decodeCanonicalBase64Url(value: string): Buffer {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error("Invalid base64url encoding");
+  }
+  const bytes = Buffer.from(value, "base64url");
+  if (bytes.toString("base64url") !== value) {
+    throw new Error("Non-canonical base64url encoding");
+  }
+  return bytes;
 }
 
 function assertAesKey(key: Uint8Array): void {

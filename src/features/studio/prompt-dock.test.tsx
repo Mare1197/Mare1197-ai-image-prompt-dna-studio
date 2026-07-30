@@ -25,7 +25,7 @@ describe("PromptDock", () => {
       preparedIntent: null,
       preset: "landscape",
       prompt: "",
-      referenceFiles: [],
+      references: [],
       context: { projectIntent: "", visualDirection: "" },
       preferredEndpointId: selectedEndpoint.id,
       selectedEndpoint,
@@ -79,6 +79,26 @@ describe("PromptDock", () => {
       expect(screen.queryByText(forbiddenLabel)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(forbiddenLabel)).not.toBeInTheDocument();
     }
+  });
+
+  it("never silently submits references to a text-only hosted route", () => {
+    useStudioStore.setState({
+      prompt: "A product portrait",
+      references: [
+        {
+          assetId: "reference-1",
+          versionId: "reference-version-1",
+          title: "Front angle",
+          role: "productIdentity",
+        },
+      ],
+    });
+    render(<StudioScreen />);
+
+    expect(screen.getByRole("button", { name: /^generate$/i })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /does not accept reference images/i,
+    );
   });
 
   it("keeps the original prompt visible, copyable, and unchanged after preparing generation", async () => {
@@ -180,8 +200,13 @@ describe("PromptDock", () => {
     ["preset", () => useStudioStore.getState().setPreset("square")],
     [
       "references",
-      () => useStudioStore.getState().setReferenceFiles([
-        new File(["new"], "new-reference.png", { type: "image/png" }),
+      () => useStudioStore.getState().setReferences([
+        {
+          assetId: "reference-1",
+          versionId: "reference-version-1",
+          title: "New reference",
+          role: "generalInspiration",
+        },
       ]),
     ],
   ])("clears the prepared review when %s changes", async (_field, edit) => {

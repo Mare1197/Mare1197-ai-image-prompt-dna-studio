@@ -98,6 +98,7 @@ export interface ProviderEndpoint {
   label: string;
   quotaClass: FreeAccessKind;
   capability?: "text-to-image";
+  supportsReferences?: boolean;
   health?:
     | "live"
     | "degraded"

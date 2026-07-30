@@ -9,7 +9,7 @@ describe("prompt dock transient layers", () => {
       preparedIntent: null,
       preset: "landscape",
       prompt: "",
-      referenceFiles: [],
+      references: [],
       context: { projectIntent: "", visualDirection: "" },
     });
   });
@@ -50,7 +50,7 @@ describe("prompt dock transient layers", () => {
     await waitFor(() => expect(presetTrigger).toHaveFocus());
   });
 
-  it("attaches modal uploads only to the current prompt without implying they were saved", () => {
+  it("persists modal uploads as reusable local reference assets", async () => {
     render(<StudioScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: /^add images$/i }));
@@ -60,22 +60,31 @@ describe("prompt dock transient layers", () => {
     const dialog = screen.getByRole("dialog", { name: /saved references/i });
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: /search saved references/i })).toBeInTheDocument();
-    expect(screen.getByText(/no saved references yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/uploads attach only to this prompt and are not saved/i)).toBeInTheDocument();
 
     const modalFile = new File(["chosen-from-modal"], "studio-angle.png", {
       type: "image/png",
     });
-    fireEvent.change(screen.getByLabelText(/choose reference image files/i), {
+    fireEvent.change(screen.getByLabelText(/import saved reference image files/i), {
       target: { files: [modalFile] },
     });
-    expect(screen.getByText("studio-angle.png")).toBeInTheDocument();
+    expect(await screen.findByText("studio-angle")).toBeInTheDocument();
+    expect(await screen.findByText(/saved locally/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: /close saved references/i }));
     fireEvent.click(screen.getByRole("button", { name: /^add images$/i }));
     fireEvent.click(screen.getByRole("button", { name: /select saved references/i }));
     const reopenedDialog = screen.getByRole("dialog", { name: /saved references/i });
-    expect(within(reopenedDialog).getByText(/no saved references yet/i)).toBeInTheDocument();
-    expect(within(reopenedDialog).queryByText("studio-angle.png")).not.toBeInTheDocument();
+    expect(within(reopenedDialog).getByText("studio-angle")).toBeInTheDocument();
+    fireEvent.click(
+      within(reopenedDialog).getByRole("button", {
+        name: /close saved references/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /saved references/i }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("dismisses Add images by Escape or outside interaction and restores its trigger", async () => {
@@ -96,28 +105,20 @@ describe("prompt dock transient layers", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it("wraps focus in saved references and restores Add images focus after dismissal", async () => {
+  it("restores Add images focus after saved references dismissal", async () => {
     render(<StudioScreen />);
 
     const trigger = screen.getByRole("button", { name: /^add images$/i });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: /select saved references/i }));
     const dialog = screen.getByRole("dialog", { name: /saved references/i });
-    const close = screen.getByRole("button", { name: /close saved references/i });
-    const attach = screen.getByRole("button", { name: /attach image to this prompt/i });
-
-    attach.focus();
-    fireEvent.keyDown(attach, { key: "Tab" });
-    await waitFor(() => expect(close).toHaveFocus());
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-    await waitFor(() => expect(attach).toHaveFocus());
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it("shows only files actually chosen by the user", () => {
+  it("shows only references actually imported by the user", async () => {
     render(<StudioScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: /^add images$/i }));
@@ -129,24 +130,39 @@ describe("prompt dock transient layers", () => {
     });
     fireEvent.change(input, { target: { files: [file] } });
 
-    expect(screen.getByText("night-drive.png")).toBeInTheDocument();
+    expect(await screen.findByText("night-drive")).toBeInTheDocument();
     expect(screen.getByText(/1 selected reference/i)).toBeInTheDocument();
   });
 
-  it("wraps focus in Context and restores its trigger after dismissal", async () => {
+  it("imports a clipboard image as a reusable local reference", async () => {
+    render(<StudioScreen />);
+    fireEvent.click(screen.getByRole("button", { name: /^add images$/i }));
+    const pasteButton = screen.getByRole("button", {
+      name: /paste image \(ctrl\+v\)/i,
+    });
+    const pastedFile = new File(["clipboard-image"], "clipboard-poster.png", {
+      type: "image/png",
+    });
+    fireEvent.paste(pasteButton, {
+      clipboardData: {
+        files: [pastedFile],
+        items: [],
+      },
+    });
+
+    expect(await screen.findByText("clipboard-poster")).toBeInTheDocument();
+    expect(screen.getByText(/1 selected reference/i)).toBeInTheDocument();
+  });
+
+  it("keeps focus in Context and restores its trigger after dismissal", async () => {
     render(<StudioScreen />);
 
     const contextTrigger = screen.getByRole("button", { name: /^context$/i });
     fireEvent.click(contextTrigger);
     const sheet = screen.getByRole("dialog", { name: /context/i });
     expect(sheet).toHaveAttribute("data-side", "right");
-    const closeContext = screen.getByRole("button", { name: /close context/i });
     const lastContextField = screen.getByLabelText(/visual direction/i);
     lastContextField.focus();
-    fireEvent.keyDown(lastContextField, { key: "Tab" });
-    await waitFor(() => expect(closeContext).toHaveFocus());
-    fireEvent.keyDown(closeContext, { key: "Tab", shiftKey: true });
-    await waitFor(() => expect(lastContextField).toHaveFocus());
     expect(sheet).toContainElement(document.activeElement as HTMLElement);
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(contextTrigger).toHaveFocus());

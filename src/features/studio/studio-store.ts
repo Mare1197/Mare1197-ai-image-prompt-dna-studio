@@ -1,7 +1,10 @@
 "use client";
 
 import type { FinalPromptSnapshot } from "@/domain/prompts/final-prompt";
-import type { ProviderEndpoint } from "@/domain/generations/types";
+import type {
+  ProviderEndpoint,
+  ReferenceRole,
+} from "@/domain/generations/types";
 import { create } from "zustand";
 
 export type PresetSize = "square" | "portrait" | "story" | "landscape";
@@ -19,12 +22,19 @@ export interface PreparedGenerationIntent {
   finalPrompt: FinalPromptSnapshot;
   endpoint: ProviderEndpoint;
   preset: PresetSize;
-  referenceFiles: readonly File[];
+  references: readonly SelectedReference[];
 }
 
 export interface StudioContext {
   projectIntent: string;
   visualDirection: string;
+}
+
+export interface SelectedReference {
+  assetId: string;
+  versionId: string;
+  title: string;
+  role: ReferenceRole;
 }
 
 interface StudioState {
@@ -35,7 +45,7 @@ interface StudioState {
   preparedIntent: PreparedGenerationIntent | null;
   preset: PresetSize;
   prompt: string;
-  referenceFiles: readonly File[];
+  references: readonly SelectedReference[];
   selectedEndpoint: ProviderEndpoint | null;
   viewMode: "create" | "review" | "compare";
   setContext: (context: StudioContext) => void;
@@ -45,7 +55,7 @@ interface StudioState {
   setPreparedIntent: (intent: PreparedGenerationIntent | null) => void;
   setPreset: (preset: PresetSize) => void;
   setPrompt: (prompt: string) => void;
-  setReferenceFiles: (files: readonly File[]) => void;
+  setReferences: (references: readonly SelectedReference[]) => void;
   setSelectedEndpoint: (selectedEndpoint: ProviderEndpoint | null) => void;
   setViewMode: (viewMode: "create" | "review" | "compare") => void;
 }
@@ -58,7 +68,7 @@ export const useStudioStore = create<StudioState>((set) => ({
   preparedIntent: null,
   preset: "landscape",
   prompt: "",
-  referenceFiles: [],
+  references: [],
   selectedEndpoint: null,
   viewMode: "create",
   setContext: (context) => set({ context, preparedIntent: null }),
@@ -68,7 +78,7 @@ export const useStudioStore = create<StudioState>((set) => ({
   setPreparedIntent: (preparedIntent) => set({ preparedIntent }),
   setPreset: (preset) => set({ preset, preparedIntent: null }),
   setPrompt: (prompt) => set({ prompt, preparedIntent: null }),
-  setReferenceFiles: (referenceFiles) => set({ referenceFiles, preparedIntent: null }),
+  setReferences: (references) => set({ references, preparedIntent: null }),
   setSelectedEndpoint: (selectedEndpoint) =>
     set({
       selectedEndpoint,

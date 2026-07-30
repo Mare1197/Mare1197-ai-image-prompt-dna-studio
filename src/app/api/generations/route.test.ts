@@ -1,4 +1,5 @@
 import { POST } from "./route";
+import { sha256Hex } from "@/infrastructure/providers/errors";
 
 describe("generation route safety boundary", () => {
   it("rejects cross-origin generation requests", async () => {
@@ -40,6 +41,28 @@ describe("generation route safety boundary", () => {
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({
       error: expect.stringMatching(/checksum/i),
+    });
+  });
+
+  it("rejects unsupported reference inputs before contacting a provider", async () => {
+    const prompt = "A calm graphite observatory";
+    const response = await POST(
+      generationRequest({
+        promptSha256: await sha256Hex(prompt),
+        references: [
+          {
+            versionId: "reference-version-1",
+            role: "generalInspiration",
+          },
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "unsupported-reference-input",
+      error: expect.stringMatching(/not uploaded/i),
+      retryable: false,
     });
   });
 });

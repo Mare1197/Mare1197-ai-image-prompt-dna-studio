@@ -26,7 +26,7 @@ describe("StudioScreen", () => {
       preparedIntent: null,
       preset: "landscape",
       prompt: "",
-      referenceFiles: [],
+      references: [],
       selectedEndpoint: null,
       viewMode: "create",
     });
