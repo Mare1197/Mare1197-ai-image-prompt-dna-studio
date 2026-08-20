@@ -1,14 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { StudioScreen } from "./studio-screen";
 import { useStudioStore } from "./studio-store";
 import type { ProviderEndpoint } from "@/domain/generations/types";
 
 const endpoint = {
-  id: "hf-inference:test:model",
-  providerId: "huggingface-inference",
-  providerName: "test",
-  modelId: "test/model",
-  label: "Test model",
+  id: "chatgpt-images",
+  providerId: "chatgpt-images",
+  providerName: "ChatGPT Images",
+  modelId: "gpt-image-2",
+  label: "ChatGPT Images",
   quotaClass: "monthly-credit",
   health: "live",
   enabled: true,
@@ -62,7 +67,7 @@ describe("StudioScreen", () => {
       name: /generate with this exact prompt/i,
     });
     expect(dialog).toHaveTextContent("A calm graphite observatory");
-    expect(dialog).toHaveTextContent("test/model");
+    expect(dialog).toHaveTextContent("gpt-image-2");
     expect(
       screen.getByRole("button", { name: /generate image/i }),
     ).toBeEnabled();
@@ -82,5 +87,59 @@ describe("StudioScreen", () => {
     expect(
       screen.getByRole("button", { name: /import backup safely/i }),
     ).toBeInTheDocument();
+  });
+
+  it("submits only the reviewed active CLEAN_RENDER_PROMPT contract", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: "ChatGPT Images is not connected",
+          code: "provider-not-connected",
+          promptOnly: true,
+        }),
+        {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    try {
+      useStudioStore.setState({
+        selectedEndpoint: endpoint,
+        preferredEndpointId: endpoint.id,
+      });
+      render(<StudioScreen />);
+      fireEvent.change(
+        screen.getByRole("textbox", {
+          name: /describe what you want to create/i,
+        }),
+        { target: { value: "A red coupe in rain" } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: /generate image/i }),
+      );
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+      const [, init] = fetchMock.mock.calls[0];
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      expect(body).toMatchObject({
+        providerId: "chatgpt-images",
+        presetSize: "landscape",
+        outputCount: 1,
+        references: [],
+        confirmed: true,
+        activeComposition: {
+          kind: "CLEAN_RENDER_PROMPT",
+          cleanRenderPrompt: body.reviewedPrompt,
+        },
+      });
+      expect(body.promptSha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(body).not.toHaveProperty("sourcePrompt");
+      expect(body).not.toHaveProperty("providerBoundPrompt");
+      expect(body).not.toHaveProperty("endpointId");
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 });

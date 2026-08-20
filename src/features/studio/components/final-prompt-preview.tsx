@@ -11,7 +11,10 @@ export function FinalPromptPreview({ providerBoundPrompt }: FinalPromptPreviewPr
 
   return (
     <details className="final-prompt-preview" open>
-      <summary>Exact generation prompt</summary>
+      <summary>
+        Exact generation prompt
+        <small>Active clean prompt · only this text is submitted</small>
+      </summary>
       <div className="final-prompt-body">
         <p aria-label="Exact generation prompt">
           {providerBoundPrompt || "Your exact generation prompt will appear here."}

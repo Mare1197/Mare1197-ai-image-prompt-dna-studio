@@ -17,6 +17,57 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@studio/shared-types": [
+        "packages/shared-types/src/index.ts"
+      ],
+      "@studio/validation": [
+        "packages/validation/src/index.ts"
+      ],
+      "@studio/prompt-dna": [
+        "packages/prompt-dna/src/index.ts"
+      ],
+      "@studio/database": [
+        "database/index.ts"
+      ],
+      "@studio/banks": [
+        "banks/index.ts"
+      ],
+      "@studio/compatibility-engine": [
+        "packages/compatibility-engine/src/index.ts"
+      ],
+      "@studio/positive-reframing": [
+        "packages/positive-reframing/src/index.ts"
+      ],
+      "@studio/prompt-composer": [
+        "packages/prompt-composer/src/index.ts"
+      ],
+      "@studio/prompt-history": [
+        "packages/prompt-history/src/index.ts"
+      ],
+      "@studio/variation-engine": [
+        "packages/variation-engine/src/index.ts"
+      ],
+      "@studio/reference-engine": [
+        "packages/reference-engine/src/index.ts"
+      ],
+      "@studio/preset-engine": [
+        "packages/preset-engine/src/index.ts"
+      ],
+      "@studio/result-feedback": [
+        "packages/result-feedback/src/index.ts"
+      ],
+      "@studio/generation-history": [
+        "packages/generation-history/src/index.ts"
+      ],
+      "@studio/workflow-engine": [
+        "packages/workflow-engine/src/index.ts"
+      ],
+      "@studio/provider-adapters": [
+        "packages/provider-adapters/src/index.ts"
+      ],
+      "@studio/prompt-quality": [
+        "packages/prompt-quality/src/index.ts"
       ]
     },
     "resolveJsonModule": true,

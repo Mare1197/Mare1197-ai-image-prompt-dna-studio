@@ -714,6 +714,39 @@ export async function localAssetObjectUrl(
     : null;
 }
 
+export async function loadLocalAssetBinary(
+  versionId: string,
+): Promise<{
+  id: string;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  bytes: Uint8Array;
+}> {
+  const { database, objectStore } = getLocalRuntime();
+  const version = await database.assetVersions.get(versionId as AssetVersionId);
+  const content = version?.contentRefs[0];
+  if (!content) {
+    throw new Error(`Reference version ${versionId} has no local image data`);
+  }
+  if (
+    content.mimeType !== "image/png" &&
+    content.mimeType !== "image/jpeg" &&
+    content.mimeType !== "image/webp"
+  ) {
+    throw new Error(
+      `Reference version ${versionId} uses an unsupported image format`,
+    );
+  }
+  const bytes = await objectStore.get(content.objectKey);
+  if (!bytes?.byteLength) {
+    throw new Error(`Reference version ${versionId} image data is unavailable`);
+  }
+  return {
+    id: versionId,
+    mimeType: content.mimeType,
+    bytes,
+  };
+}
+
 function summaryFor(
   head: AssetHead,
   version: AssetVersion,

@@ -16,6 +16,9 @@ import type {
   ReferenceRole,
 } from "@/domain/generations/types";
 import type { FinalPromptSnapshot } from "@/domain/prompts/final-prompt";
+import type { PromptComposition } from "@studio/prompt-composer";
+import type { PromptDNA } from "@studio/prompt-dna";
+import type { JsonValue } from "@studio/shared-types";
 import { DexieAssetRepository } from "@/infrastructure/local/dexie-asset-repository";
 import { getLocalRuntime } from "@/infrastructure/local/local-runtime";
 import {
@@ -79,6 +82,8 @@ export async function loadStudioDraft(): Promise<StudioDraft | null> {
 }
 
 export async function persistGenerationResult(input: {
+  activeComposition: PromptComposition;
+  activeDna?: PromptDNA;
   sourcePrompt: string;
   finalPrompt: FinalPromptSnapshot;
   preset: PresetSize;
@@ -120,9 +125,16 @@ export async function persistGenerationResult(input: {
           sourceText: input.sourcePrompt,
           presetSize: input.preset,
           exactPromptSha256: input.finalPrompt.sha256,
+          promptDnaId: input.activeComposition.dnaId,
+          promptMode: input.activeComposition.mode,
           referenceVersionIds: input.references.map(
             (reference) => reference.versionId,
           ),
+          ...(input.activeDna
+            ? {
+                promptDna: input.activeDna as unknown as JsonValue,
+              }
+            : {}),
         },
       },
       contentRefs: [],
@@ -210,11 +222,17 @@ export async function persistGenerationResult(input: {
               modelId: input.endpoint.modelId,
               exactPrompt: input.finalPrompt.providerBoundText,
               exactPromptSha256: input.finalPrompt.sha256,
+              promptDnaId: input.activeComposition.dnaId,
               providerSha256: output.providerSha256,
               presetSize: input.preset,
               referenceVersionIds: validReferences.map(
                 (reference) => reference.versionId,
               ),
+              ...(input.activeDna
+                ? {
+                    promptDna: input.activeDna as unknown as JsonValue,
+                  }
+                : {}),
             },
             visualAnalysisStatus: "not-requested",
           },

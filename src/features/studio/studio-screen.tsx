@@ -24,6 +24,7 @@ import {
   composeProviderBoundText,
   PromptDock,
 } from "./components/prompt-dock";
+import { StudioContextPanel } from "./components/studio-context-panel";
 import { GenerationConfirmationDialog } from "./components/generation-confirmation-dialog";
 import { ReferenceDropZone } from "./components/reference-drop-zone";
 import { StorageRecoveryDialog } from "./components/storage-recovery-dialog";
@@ -38,9 +39,11 @@ import {
 } from "./studio-persistence";
 import {
   createReferenceFromImage,
+  loadLocalAssetBinary,
   preservePromptDraft,
   toggleFavoriteAsset,
 } from "@/features/assets/local-assets";
+import { validateImageBytes } from "@/infrastructure/providers/errors";
 import { subscribeToWorkspaceChanges } from "@/infrastructure/local/cross-tab-lock";
 import {
   importReferenceFiles,
@@ -53,6 +56,19 @@ interface DisplayImage extends RecentLocalImage {
 }
 
 type GenerationUiState = "idle" | "generating" | "saving" | "failed";
+
+interface ApprovedProviderGenerationResponse {
+  runId: string;
+  providerId: "chatgpt-images" | "nano-banana-pro";
+  modelId: string;
+  promptSha256: string;
+  providerRequestSha256: string;
+  outputs: Array<{
+    mimeType: string;
+    bytesBase64: string;
+    providerSha256: string | null;
+  }>;
+}
 
 export function StudioScreen() {
   const context = useStudioStore((state) => state.context);
@@ -197,6 +213,16 @@ export function StudioScreen() {
           "You are offline. Your prompt and references remain saved locally; reconnect and retry.",
         );
       }
+      const referencePayloads = await Promise.all(
+        preparedIntent.references.map(async (reference) => {
+          const binary = await loadLocalAssetBinary(reference.versionId);
+          return {
+            id: binary.id,
+            mimeType: binary.mimeType,
+            bytesBase64: bytesToBase64(binary.bytes),
+          };
+        }),
+      );
       const response = await fetch("/api/generations", {
         method: "POST",
         headers: {
@@ -204,21 +230,19 @@ export function StudioScreen() {
           accept: "application/json",
         },
         body: JSON.stringify({
-          endpointId: preparedIntent.endpoint.id,
-          sourcePrompt: preparedIntent.finalPrompt.sourceText,
-          providerBoundPrompt: preparedIntent.finalPrompt.providerBoundText,
+          providerId: preparedIntent.endpoint.providerId,
+          activeComposition: preparedIntent.activeComposition,
+          reviewedPrompt: preparedIntent.finalPrompt.providerBoundText,
           promptSha256: preparedIntent.finalPrompt.sha256,
-          preset: preparedIntent.preset,
-          references: preparedIntent.references.map((reference) => ({
-            versionId: reference.versionId,
-            role: reference.role,
-          })),
+          presetSize: preparedIntent.preset,
+          outputCount: 1,
+          references: referencePayloads,
           confirmed: true,
         }),
         signal: controller.signal,
       });
       const result = (await response.json()) as
-        | ProviderGenerationResponse
+        | ApprovedProviderGenerationResponse
         | { error?: string };
       if (!response.ok || !("outputs" in result)) {
         throw new Error(
@@ -229,13 +253,27 @@ export function StudioScreen() {
       }
 
       setGenerationState("saving");
+      const safeResponse: ProviderGenerationResponse = {
+        runId: result.runId,
+        providerRequestSha256: result.providerRequestSha256,
+        outputs: result.outputs.map((output) => {
+          const bytes = base64ToBytes(output.bytesBase64);
+          const dimensions = validateImageBytes(bytes, output.mimeType);
+          return {
+            ...output,
+            ...dimensions,
+          };
+        }),
+      };
       await persistGenerationResult({
+        activeComposition: preparedIntent.activeComposition,
+        activeDna: preparedIntent.activeDna,
         sourcePrompt: preparedIntent.finalPrompt.sourceText,
         finalPrompt: preparedIntent.finalPrompt,
         preset: preparedIntent.preset,
         endpoint: preparedIntent.endpoint,
         references: preparedIntent.references,
-        response: result,
+        response: safeResponse,
       });
       await loadRecent();
       setActiveIndex(0);
@@ -261,7 +299,12 @@ export function StudioScreen() {
     try {
       await preservePromptDraft({
         prompt,
-        exactPrompt: composeProviderBoundText(prompt, context),
+        exactPrompt: composeProviderBoundText(
+          prompt,
+          context,
+          preset,
+          references,
+        ),
         context,
         preset,
         references: references.map((reference) => ({
@@ -288,6 +331,34 @@ export function StudioScreen() {
         ? "Previous prompt preserved in History."
         : "New Studio session ready.",
     );
+  };
+
+  const saveCurrentPrompt = async () => {
+    if (!prompt.trim()) return;
+    try {
+      await preservePromptDraft({
+        prompt,
+        exactPrompt: composeProviderBoundText(
+          prompt,
+          context,
+          preset,
+          references,
+        ),
+        context,
+        preset,
+        references: references.map((reference) => ({
+          versionId: reference.versionId,
+          role: reference.role,
+        })),
+      });
+      setActionMessage("Prompt saved to immutable local History.");
+    } catch (error) {
+      setActionMessage(
+        error instanceof Error
+          ? `Prompt could not be saved: ${error.message}`
+          : "Prompt could not be saved.",
+      );
+    }
   };
 
   const activeImage = images[activeIndex] ?? null;
@@ -389,6 +460,17 @@ export function StudioScreen() {
 
   return (
     <AppShell
+      activeArea="Prompt Architect"
+      contextPanel={
+        <StudioContextPanel
+          context={context}
+          prompt={prompt}
+          references={references}
+          onOpenContext={() => setOpenLayer("context")}
+          onOpenReferences={() => setOpenLayer("add-images")}
+        />
+      }
+      contextPanelLabel="Prompt Architect"
       focusMode={focusMode}
       onOpenStorage={() => setStorageOpen(true)}
     >
@@ -639,7 +721,9 @@ export function StudioScreen() {
           onPresetChange={setPreset}
           onPromptChange={setPrompt}
           onReferencesChange={setReferences}
+          onSavePrompt={saveCurrentPrompt}
           onSelectedEndpointChange={setSelectedEndpoint}
+          onStatus={setActionMessage}
         />
 
         {preparedIntent && generationState === "idle" ? (
@@ -668,6 +752,20 @@ export function StudioScreen() {
       <ReferenceDropZone onFilesDropped={importDroppedReferences} />
     </AppShell>
   );
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
 function StageEmpty({

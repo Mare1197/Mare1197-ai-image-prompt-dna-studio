@@ -1,9 +1,10 @@
 node_modules/
 .next/
+.next-*/
 out/
 coverage/
 playwright-report/
-test-results/
+test-results*/
 dev-server.*.log
 .env.local
 .env.*.local

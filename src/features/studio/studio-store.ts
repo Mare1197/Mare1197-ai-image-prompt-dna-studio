@@ -5,9 +5,12 @@ import type {
   ProviderEndpoint,
   ReferenceRole,
 } from "@/domain/generations/types";
+import type { NamedPresetSize } from "@studio/shared-types";
+import type { PromptComposition } from "@studio/prompt-composer";
+import type { PromptDNA } from "@studio/prompt-dna";
 import { create } from "zustand";
 
-export type PresetSize = "square" | "portrait" | "story" | "landscape";
+export type PresetSize = NamedPresetSize;
 export type PromptLayer =
   | "model"
   | "add-images"
@@ -18,6 +21,8 @@ export type PromptLayer =
   | null;
 
 export interface PreparedGenerationIntent {
+  activeComposition: PromptComposition;
+  activeDna?: PromptDNA;
   context: StudioContext;
   finalPrompt: FinalPromptSnapshot;
   endpoint: ProviderEndpoint;

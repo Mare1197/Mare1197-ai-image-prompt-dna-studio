@@ -7,6 +7,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { ProviderEndpoint } from "@/domain/generations/types";
+import type {
+  ProviderCatalog,
+  ProviderConnectionState,
+} from "@studio/provider-adapters";
 import { Check, Cloud, RefreshCw, ServerOff } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -16,10 +20,6 @@ interface ModelPopoverProps {
   selectedEndpoint: ProviderEndpoint | null;
   onOpenChange: (open: boolean) => void;
   onSelectedEndpointChange: (endpoint: ProviderEndpoint) => void;
-}
-
-interface ProviderCatalogResponse {
-  endpoints: ProviderEndpoint[];
 }
 
 export function ModelPopover({
@@ -46,14 +46,14 @@ export function ModelPopover({
         },
       );
       if (!response.ok) throw new Error("Hosted model catalog is unavailable");
-      const catalog = (await response.json()) as ProviderCatalogResponse;
-      const live = catalog.endpoints.filter(
-        (endpoint) => endpoint.enabled && endpoint.health === "live",
-      );
-      setEndpoints(live);
-      if (!selectedEndpoint && live.length > 0) {
+      const catalog = (await response.json()) as ProviderCatalog;
+      const approved = catalog.providers.map(endpointFromConnection);
+      const connected = approved.filter((endpoint) => endpoint.enabled);
+      setEndpoints(approved);
+      if (!selectedEndpoint && connected.length > 0) {
         onSelectedEndpointChange(
-          live.find((endpoint) => endpoint.id === preferredEndpointId) ?? live[0],
+          connected.find((endpoint) => endpoint.id === preferredEndpointId) ??
+            connected[0],
         );
       }
     } catch (catalogError) {
@@ -137,6 +137,7 @@ export function ModelPopover({
                 <button
                   aria-checked={checked}
                   className="model-option"
+                  disabled={!endpoint.enabled}
                   key={endpoint.id}
                   onClick={() => {
                     onSelectedEndpointChange(endpoint);
@@ -148,8 +149,8 @@ export function ModelPopover({
                   <span className="model-option-copy">
                     <strong>{shortModelLabel(endpoint)}</strong>
                     <span>
-                      {endpoint.providerName ?? "Hugging Face"} ·{" "}
-                      {quotaLabel(endpoint.quotaClass)}
+                      {endpoint.providerName} ·{" "}
+                      {endpoint.enabled ? "connected" : "prompt-only"}
                     </span>
                   </span>
                   {checked ? <Check aria-hidden="true" size={17} /> : null}
@@ -162,39 +163,44 @@ export function ModelPopover({
         {!loading && endpoints.length === 0 ? (
           <div className="model-empty">
             <ServerOff aria-hidden="true" size={22} />
-            <strong>No live hosted model is available</strong>
+            <strong>Provider catalog unavailable</strong>
             <p>
               {error ??
-                "Refresh the catalog or connect Hugging Face to use account-backed routes."}
+                "Prompt creation remains available. Refresh when your connection returns."}
             </p>
           </div>
         ) : null}
 
-        <a
-          className="connect-provider-link"
-          href="/api/auth/huggingface/start?returnTo=/studio"
-        >
-          Connect Hugging Face
-        </a>
+        <p className="connect-provider-link">
+          Provider credentials are configured on the server. The Studio remains
+          fully usable in prompt-only mode.
+        </p>
       </PopoverContent>
     </Popover>
   );
 }
 
 function shortModelLabel(endpoint: ProviderEndpoint): string {
-  const label = endpoint.modelId.split("/").at(-1) ?? endpoint.label;
+  const label = endpoint.label;
   return label.length > 28 ? `${label.slice(0, 27)}…` : label;
 }
 
-function quotaLabel(quotaClass: ProviderEndpoint["quotaClass"]): string {
-  switch (quotaClass) {
-    case "monthly-credit":
-      return "account credit";
-    case "anonymous-daily-quota":
-      return "daily guest quota";
-    case "account-daily-quota":
-      return "daily account quota";
-    default:
-      return "provider quota";
-  }
+function endpointFromConnection(
+  provider: ProviderConnectionState,
+): ProviderEndpoint {
+  const chatGpt = provider.providerId === "chatgpt-images";
+  return {
+    id: provider.providerId as ProviderEndpoint["id"],
+    providerId: provider.providerId as ProviderEndpoint["providerId"],
+    modelId: chatGpt ? "gpt-image-2" : "gemini-3-pro-image",
+    providerName: provider.label,
+    label: provider.label,
+    quotaClass: "unknown",
+    capability: "text-to-image",
+    supportsReferences: true,
+    health: provider.connected ? "live" : "unknown",
+    enabled: provider.connected,
+    disabledReason: provider.disabledReason,
+    verifiedAt: new Date().toISOString() as ProviderEndpoint["verifiedAt"],
+  };
 }

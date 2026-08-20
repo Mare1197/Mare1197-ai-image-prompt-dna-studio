@@ -4,11 +4,11 @@ import { useStudioStore } from "./studio-store";
 import type { ProviderEndpoint } from "@/domain/generations/types";
 
 const selectedEndpoint = {
-  id: "hf-inference:test:model",
-  providerId: "huggingface-inference",
-  providerName: "test-provider",
-  modelId: "test/model",
-  label: "Test hosted model",
+  id: "chatgpt-images",
+  providerId: "chatgpt-images",
+  providerName: "ChatGPT Images",
+  modelId: "gpt-image-2",
+  label: "ChatGPT Images",
   quotaClass: "monthly-credit",
   capability: "text-to-image",
   health: "live",
@@ -122,15 +122,16 @@ describe("PromptDock", () => {
 
     const finalPromptPreview = screen.getByLabelText(/exact generation prompt/i);
     expect(finalPromptPreview).toHaveTextContent("A quiet graphite observatory");
-    expect(finalPromptPreview).toHaveTextContent("Project intent: A calm launch campaign");
+    expect(finalPromptPreview).toHaveTextContent("A calm launch campaign");
     expect(finalPromptPreview).toHaveTextContent(
-      "Visual direction: Graphite surfaces and soft teal light",
+      "Graphite surfaces and soft teal light",
     );
 
     fireEvent.click(screen.getByRole("button", { name: /copy generation prompt/i }));
-    expect(writeText).toHaveBeenCalledWith(
-      "A quiet graphite observatory\n\nContext\nProject intent: A calm launch campaign\nVisual direction: Graphite surfaces and soft teal light",
-    );
+    const copiedPrompt = writeText.mock.calls[0]?.[0] as string;
+    expect(copiedPrompt).toContain("A calm launch campaign");
+    expect(copiedPrompt).toContain("A quiet graphite observatory");
+    expect(copiedPrompt).toContain("Graphite surfaces and soft teal light");
 
     fireEvent.click(screen.getByRole("button", { name: /^generate$/i }));
     expect(prompt).toHaveValue("A quiet graphite observatory");
@@ -144,15 +145,18 @@ describe("PromptDock", () => {
       },
       finalPrompt: {
         sourceText: "A quiet graphite observatory",
-        providerBoundText:
-          "A quiet graphite observatory\n\nContext\nProject intent: A calm launch campaign\nVisual direction: Graphite surfaces and soft teal light",
+        providerBoundText: copiedPrompt,
+      },
+      activeComposition: {
+        kind: "CLEAN_RENDER_PROMPT",
+        cleanRenderPrompt: copiedPrompt,
       },
       endpoint: expect.objectContaining({ id: selectedEndpoint.id }),
       preset: "landscape",
     });
   });
 
-  it("keeps provider-bound text identical to the source when context is empty", async () => {
+  it("keeps the source unchanged while deriving a clean Prompt DNA composition", async () => {
     render(<StudioScreen />);
 
     const prompt = screen.getByRole("textbox", {
@@ -170,8 +174,18 @@ describe("PromptDock", () => {
     );
     expect(useStudioStore.getState().preparedIntent?.finalPrompt).toMatchObject({
       sourceText: "An untouched source prompt",
-      providerBoundText: "An untouched source prompt",
     });
+    expect(
+      useStudioStore.getState().preparedIntent?.activeComposition,
+    ).toMatchObject({
+      kind: "CLEAN_RENDER_PROMPT",
+      cleanRenderPrompt: expect.stringContaining(
+        "An untouched source prompt",
+      ),
+    });
+    expect(
+      useStudioStore.getState().preparedIntent?.finalPrompt.providerBoundText,
+    ).not.toBe("An untouched source prompt");
   });
 
   it("provides an explicit Clear action and an auto-growing, manually resizable prompt", () => {
@@ -259,7 +273,7 @@ describe("PromptDock", () => {
     expect(screen.getByText("Exact generation prompt", { selector: "summary" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
     expect(
-      await screen.findByText(/no live hosted model is available/i),
+      await screen.findByText(/provider catalog unavailable/i),
     ).toBeInTheDocument();
     for (const implementationPhrase of [
       /runtime-verified model catalog/i,
@@ -268,6 +282,59 @@ describe("PromptDock", () => {
       /provider call/i,
     ]) {
       expect(screen.queryByText(implementationPhrase)).not.toBeInTheDocument();
+    }
+  });
+
+  it("loads only the two approved provider choices from the catalog", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          promptOnly: false,
+          providers: [
+            {
+              providerId: "chatgpt-images",
+              connected: true,
+              label: "ChatGPT Images",
+              disabledReason: null,
+            },
+            {
+              providerId: "nano-banana-pro",
+              connected: false,
+              label: "Nano Banana Pro",
+              disabledReason:
+                "Connect provider credentials to generate; prompt-only mode remains available.",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    try {
+      useStudioStore.setState({
+        selectedEndpoint: null,
+        preferredEndpointId: null,
+      });
+      render(<StudioScreen />);
+      fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
+      const choices = await screen.findByRole("radiogroup", {
+        name: /hosted model/i,
+      });
+      expect(
+        within(choices).getByRole("radio", { name: /chatgpt images/i }),
+      ).toBeEnabled();
+      expect(
+        within(choices).getByRole("radio", { name: /nano banana pro/i }),
+      ).toBeDisabled();
+      expect(choices).not.toHaveTextContent(/hugging face|gradio|sora|imagen/i);
+      expect(useStudioStore.getState().selectedEndpoint).toMatchObject({
+        id: "chatgpt-images",
+        modelId: "gpt-image-2",
+      });
+    } finally {
+      fetchMock.mockRestore();
     }
   });
 });

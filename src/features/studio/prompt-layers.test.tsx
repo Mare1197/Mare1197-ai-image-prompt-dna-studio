@@ -19,12 +19,12 @@ describe("prompt dock transient layers", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^model$/i }));
     expect(
-      await screen.findByText(/no live hosted model is available/i),
+      await screen.findByText(/provider catalog unavailable/i),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /landscape \(16:9\)/i }));
     expect(
-      screen.queryByText(/no live hosted model is available/i),
+      screen.queryByText(/provider catalog unavailable/i),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: /preset size/i })).toBeInTheDocument();
   });

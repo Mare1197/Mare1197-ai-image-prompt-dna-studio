@@ -128,7 +128,7 @@ function quotaLabel(
 ): string {
   switch (quota) {
     case "monthly-credit":
-      return "Hugging Face account credit";
+      return "Provider account credit";
     case "anonymous-daily-quota":
       return "Provider guest quota";
     case "account-daily-quota":

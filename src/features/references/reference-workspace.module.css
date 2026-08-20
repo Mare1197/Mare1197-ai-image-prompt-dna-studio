@@ -1,0 +1,822 @@
+.workspace {
+  min-height: 100vh;
+  padding: clamp(22px, 3vw, 44px);
+  background:
+    radial-gradient(circle at 92% 3%, rgb(39 212 203 / 0.08), transparent 28rem),
+    var(--canvas);
+  color: var(--text);
+}
+
+.header,
+.headerActions,
+.sectionHeader,
+.cardHeader,
+.cardFooter,
+.versionLink,
+.extraction > header,
+.extractionBody > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header {
+  align-items: flex-end;
+  margin: 0 auto 24px;
+  max-width: 1480px;
+}
+
+.header h1,
+.sectionHeader h2,
+.extraction h2,
+.empty h2 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+
+.header h1 {
+  font-size: clamp(30px, 4vw, 48px);
+}
+
+.header p:not(.eyebrow),
+.sectionHeader p,
+.extraction header p,
+.context p {
+  max-width: 680px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 760;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.headerActions {
+  flex: 0 0 auto;
+}
+
+.capacity {
+  display: grid;
+  min-width: 112px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.capacity strong {
+  color: var(--text);
+  font-size: 22px;
+}
+
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.importButton,
+.empty button,
+.extraction button,
+.versionLink button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px solid color-mix(in srgb, var(--teal) 62%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--teal) 14%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.importButton {
+  padding: 0 16px;
+}
+
+.importButton:hover,
+.empty button:hover,
+.extraction button:hover,
+.versionLink button:hover {
+  background: color-mix(in srgb, var(--teal) 22%, var(--surface));
+}
+
+.importButton:disabled,
+.empty button:disabled,
+.extraction button:disabled,
+.versionLink button:disabled,
+.card button:disabled,
+.card input:disabled,
+.card select:disabled,
+.card textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.message {
+  max-width: 1480px;
+  margin: 0 auto 18px;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  max-width: 760px;
+  min-height: 360px;
+  margin: 70px auto;
+  padding: 48px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  text-align: center;
+}
+
+.empty > svg {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 12px;
+  color: var(--teal);
+}
+
+.empty > div {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 520px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.empty button {
+  padding: 0 16px;
+}
+
+.referenceSection,
+.ignoredSection,
+.extraction {
+  max-width: 1480px;
+  margin: 0 auto 28px;
+}
+
+.sectionHeader {
+  margin-bottom: 14px;
+  padding: 0 2px;
+}
+
+.sectionHeader h2 {
+  font-size: 20px;
+}
+
+.sectionHeader p {
+  font-size: 12px;
+}
+
+.sectionHeader > span,
+.ignoredSection summary span {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+}
+
+.card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
+  box-shadow: 0 12px 35px rgb(0 0 0 / 0.12);
+}
+
+.card[data-state="ignore"] {
+  opacity: 0.82;
+}
+
+.preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgb(66 156 255 / 0.09), rgb(39 212 203 / 0.05)),
+    var(--canvas);
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview > span {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.preview > div {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  display: flex;
+  gap: 6px;
+}
+
+.preview > div span {
+  padding: 5px 7px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 6px;
+  background: rgb(4 7 9 / 0.78);
+  color: #fff;
+  font-size: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.cardHeader,
+.controlGrid,
+.rolePicker,
+.rectEditor,
+.notes,
+.versionLink,
+.targetPicker,
+.populated,
+.cardFooter,
+.lockNotice {
+  margin-right: 14px;
+  margin-left: 14px;
+}
+
+.cardHeader {
+  align-items: flex-start;
+  margin-top: 14px;
+}
+
+.cardHeader h3 {
+  max-width: 245px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardHeader code {
+  display: block;
+  max-width: 260px;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconButton {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-high);
+  color: var(--muted-strong);
+  cursor: pointer;
+}
+
+.iconButton[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--lime) 45%, var(--border));
+  color: var(--lime);
+}
+
+.lockNotice {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--lime) 24%, var(--border));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--lime) 5%, var(--surface));
+  color: var(--muted-strong);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.controlGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.controlGrid label,
+.rolePicker,
+.notes,
+.versionLink label,
+.rectEditor label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.controlGrid label > span,
+.rolePicker > span,
+.notes > span,
+.versionLink label > span,
+.rectEditor label > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.card select,
+.card input,
+.card textarea {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.card select:focus,
+.card input:focus,
+.card textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgb(66 156 255 / 0.14);
+}
+
+.controlGrid select,
+.controlGrid input,
+.versionLink input {
+  height: 34px;
+  padding: 0 8px;
+}
+
+.rolePicker,
+.notes,
+.versionLink,
+.rectEditor,
+.targetPicker,
+.populated {
+  margin-top: 12px;
+}
+
+.rolePicker small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.rolePicker select {
+  min-height: 104px;
+  padding: 5px;
+}
+
+.rolePicker option {
+  padding: 4px 6px;
+}
+
+.rectEditor,
+.targetPicker {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.rectEditor legend,
+.targetPicker legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 5px;
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rectToggle {
+  display: flex !important;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.rectToggle input,
+.targetPicker input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--teal);
+}
+
+.rectEditor > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.rectEditor > div input {
+  width: 100%;
+  height: 30px;
+  padding: 0 6px;
+}
+
+.notes textarea {
+  min-height: 64px;
+  resize: vertical;
+  padding: 8px;
+  line-height: 1.45;
+}
+
+.versionLink {
+  align-items: flex-end;
+}
+
+.versionLink label {
+  flex: 1;
+}
+
+.versionLink button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.targetPicker {
+  display: grid;
+  gap: 6px;
+  max-height: 198px;
+  overflow: auto;
+}
+
+.targetPicker > label {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 7px;
+  border-radius: 7px;
+  background: var(--surface-high);
+  font-size: 10px;
+}
+
+.targetPicker small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.targetPicker p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.populated {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.populated strong {
+  width: 100%;
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.populated code {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--teal);
+  font-size: 9px;
+}
+
+.cardFooter {
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--border);
+}
+
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.ignoredSection {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+.ignoredSection summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ignoredSection[open] summary {
+  margin-bottom: 13px;
+}
+
+.extraction {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--blue) 24%, var(--border));
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgb(66 156 255 / 0.055), transparent 42%),
+    var(--surface);
+}
+
+.extraction > header {
+  align-items: flex-end;
+  padding: 20px;
+}
+
+.extraction h2 {
+  font-size: 21px;
+}
+
+.extraction header p {
+  max-width: 650px;
+  font-size: 11px;
+}
+
+.extraction button {
+  flex: 0 0 auto;
+  padding: 0 13px;
+}
+
+.extractionPlaceholder {
+  margin: 0;
+  padding: 24px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.extractionBody {
+  padding: 0 20px 20px;
+}
+
+.warningList {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.warningList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--border));
+  border-radius: 8px;
+  color: var(--muted-strong);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.warningList svg {
+  flex: 0 0 auto;
+  color: var(--danger);
+}
+
+.warningList strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.readyNotice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  color: var(--teal);
+  font-size: 11px;
+}
+
+.proposalList {
+  display: grid;
+  gap: 7px;
+}
+
+.proposalList > label {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-raised);
+}
+
+.proposalList > label[data-status="blocked"] {
+  border-color: color-mix(in srgb, var(--danger) 34%, var(--border));
+}
+
+.proposalList input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--teal);
+}
+
+.proposalList span {
+  display: grid;
+  gap: 3px;
+}
+
+.proposalList strong {
+  font-size: 11px;
+}
+
+.proposalList small,
+.proposalList em {
+  color: var(--muted);
+  font-size: 9px;
+  font-style: normal;
+}
+
+.proposalList b {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-strong);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.extractionBody > footer {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.context {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.context section {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.context section > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.context section > strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 19px;
+}
+
+.context p {
+  font-size: 10px;
+}
+
+.context ul {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.context li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.context li svg {
+  flex: 0 0 auto;
+  color: var(--danger);
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    padding: 18px 14px 30px;
+  }
+
+  .header,
+  .extraction > header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .headerActions {
+    justify-content: space-between;
+  }
+
+  .capacity {
+    text-align: left;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .controlGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .extraction button {
+    width: 100%;
+  }
+
+  .proposalList > label {
+    grid-template-columns: 18px 1fr;
+  }
+
+  .proposalList b {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

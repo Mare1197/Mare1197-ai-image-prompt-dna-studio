@@ -1,10 +1,55 @@
 # AI Image Command Center Implementation Plan
 
+## Prompt DNA Studio phased expansion — 2026-07-31
+
+The Prompt DNA Studio expansion is governed by the compact handoff set in
+`docs/current-state.md`, `docs/architecture.md`, `docs/data-model.md`, and
+`docs/next-phase.md`. Those documents supersede stale sequencing details in
+this older plan where the two conflict; the product rules and source-priority
+chain below remain binding.
+
+> **Supersession notice:** The fetched repository authority permits only
+> ChatGPT Images and Nano Banana Pro. All Hugging Face/Gradio architecture,
+> tasks, checkmarks, pricing notes, and acceptance items later in this legacy
+> document are historical baseline evidence, not the active provider plan.
+> Phase 19 replaced that production surface while preserving prompt-only
+> operation and the exact active `CLEAN_RENDER_PROMPT` submission rule.
+
+| Phase | Status | Deliverable |
+|---|---|---|
+| 0 | Complete | Repository audit, architecture, database strategy, bank-loading strategy, risks, and acceptance checklist |
+| 1 | Complete | Canonical shared types, framework-independent Prompt DNA v1, validation, immutable mutation, inheritance, diffing, serialization, migration, summaries, and unit tests |
+| 2 | Complete | Repository contracts, in-memory storage, browser and IndexedDB adapters, migrations, backup/restore, seeds, and storage-boundary validation |
+| 3 | Complete | Bank schemas, category manifests, lazy loader, search/alias indexes, user entries, favorites, import/export, and representative fixtures |
+| 4 | Complete | Approved visual-direction bank data and compatibility combinations |
+| 5 | Complete | Adult-safe character, wardrobe, footwear, creature, pose, and reframing data |
+| 6 | Complete | Approved vehicle, modification, wrap, livery, decal, alias, preset, and reframing data |
+| 7 | Complete | Lock-aware compatibility and positive-reframing engines |
+| 8 | Complete | Stable universal prompt composition |
+| 9 | Complete | Immutable prompt history and branching |
+| 10 | Complete | Lock- and scope-aware variation engine |
+| 11 | Complete | Multi-reference engine, selective extraction proposals, roles, locks, and conflicts |
+| 12 | Complete | Persistent responsive application shell and layout |
+| 13 | Complete | Prompt Architect and exact clean-prompt workflow |
+| 14 | Complete | Modular bank browsers, editors, profiles, and Prompt DNA controls |
+| 15 | Complete | Prompt history, branching, result viewing, comparison, and metadata |
+| 16 | Complete | Structured presets, recipes, result feedback, and learning records |
+| 17 | Complete | Accessible semantic workflows with approvals, audit, undo, and restore |
+| 18 | Complete | Persistence integration, backup evolution, and workspace restoration |
+| 19 | Complete | Approved provider catalog and guarded generation boundary |
+| 20 | Complete | Acceptance hardening, responsive browser verification, Design Lab, and handoff |
+
+Phases 0–20 are complete in the local worktree. Final gates passed: 60 Vitest
+files and 314 tests, type checking, ESLint, an isolated production build, and
+40/40 Playwright checks across 10 critical desktop/mobile routes. Live provider
+smokes remain external acceptance work because user credentials were not
+available.
+
 **Goal:** Build a local-first command center for composing, generating, comparing, organizing, and tracing AI-image work while preserving the exact prompt, inputs, lineage, and user context behind every result.
 
-**Architecture:** Use a Next.js application organized as vertical product slices around a framework-independent typed domain. IndexedDB is the canonical metadata store; OPFS is the primary content-addressed binary store with an IndexedDB fallback for browsers where OPFS is unavailable. Portable versioned backups—not background cloud sync—are the recovery and transfer boundary. Image generation uses hosted Hugging Face routes and hosted public Gradio Spaces—never self-hosted models and never fake production generations.
+**Architecture:** Use a Next.js application organized as vertical product slices around a framework-independent typed domain. IndexedDB is the canonical metadata store; OPFS is the primary content-addressed binary store with an IndexedDB fallback for browsers where OPFS is unavailable. Portable versioned backups—not background cloud sync—are the recovery and transfer boundary. Image generation uses only the approved ChatGPT Images and Nano Banana Pro adapters; without credentials the application remains honestly prompt-only.
 
-**Tech Stack:** Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, Radix primitives, Lucide icons, Zustand for ephemeral UI state, Zod, Dexie/IndexedDB, OPFS with IndexedDB object fallback, Hugging Face Inference and Gradio clients, custom PKCE OAuth/session routes, Vitest, Testing Library, `fake-indexeddb`, Playwright, and Netlify-compatible stateless hosting.
+**Tech Stack:** Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS 4, Radix primitives, Lucide icons, Zustand for ephemeral UI state, Zod, Dexie/IndexedDB, OPFS with IndexedDB object fallback, server-only approved-provider adapters, Vitest, Testing Library, `fake-indexeddb`, Playwright, and stateless-host-compatible application boundaries.
 
 ## Global constraints
 

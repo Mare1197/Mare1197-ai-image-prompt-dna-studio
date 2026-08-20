@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:phase20": "vitest run tests/phase20"
   },
   "dependencies": {
     "@gradio/client": "2.3.1",

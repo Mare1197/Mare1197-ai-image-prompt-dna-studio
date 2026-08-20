@@ -1,0 +1,875 @@
+.workspace {
+  width: min(1480px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 30px clamp(18px, 3vw, 44px) 54px;
+  color: var(--text);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 24px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 670;
+  letter-spacing: -0.04em;
+}
+
+.header p {
+  max-width: 670px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.studioLink,
+.workflowBar button,
+.actionRow button,
+.approvalActions button,
+.undoRow button,
+.restoreButton,
+.proposalComposer button,
+.saveButton {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 670;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.studioLink {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.studioLink:hover,
+.workflowBar button:hover:not(:disabled),
+.actionRow button:hover:not(:disabled),
+.approvalActions button:hover:not(:disabled),
+.undoRow button:hover:not(:disabled),
+.restoreButton:hover:not(:disabled),
+.proposalComposer button:hover:not(:disabled),
+.saveButton:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 10%, var(--surface-raised));
+}
+
+.workflowBar {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(360px, 1.2fr);
+  gap: 18px;
+  align-items: end;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.workflowBar label,
+.createForm label,
+.nameField,
+.proposalComposer label,
+.restorePicker {
+  display: grid;
+  gap: 7px;
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.workflowBar select,
+.workflowBar input,
+.orderedEditor input[type="text"],
+.nameField input,
+.proposalComposer input,
+.proposalComposer textarea,
+.restorePicker select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.workflowBar select,
+.workflowBar input,
+.nameField input,
+.proposalComposer input,
+.restorePicker select {
+  padding: 0 11px;
+}
+
+.proposalComposer textarea {
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 11px;
+  line-height: 1.5;
+}
+
+.workflowBar select:focus-visible,
+.workflowBar input:focus-visible,
+.nameField input:focus-visible,
+.proposalComposer input:focus-visible,
+.proposalComposer textarea:focus-visible,
+.restorePicker select:focus-visible {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+
+.createForm {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.createForm button {
+  padding: 0 14px;
+}
+
+.message,
+.error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--teal) 34%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--teal) 7%, var(--surface));
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+.error {
+  border-color: #873c53;
+  background: rgba(135, 60, 83, 0.12);
+  color: #ffb5c8;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
+}
+
+.primaryColumn {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.flowPanel,
+.runPanel,
+.approvalPanel,
+.historyColumn > section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.flowPanel,
+.runPanel,
+.approvalPanel {
+  padding: 18px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.sectionHeading > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sectionHeading > div > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--teal);
+}
+
+.sectionHeading h2,
+.editorHeading h3,
+.dnaDiff h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sectionHeading p,
+.editorHeading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.statusLabel,
+.count {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 9px;
+  background: var(--surface-raised);
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.statusLabel[data-status="running"],
+.statusLabel[data-status="approved"] {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--border));
+  color: var(--teal);
+}
+
+.statusLabel[data-status="awaiting-approval"],
+.statusLabel[data-status="pending"] {
+  border-color: color-mix(in srgb, var(--lime) 48%, var(--border));
+  color: var(--lime);
+}
+
+.statusLabel[data-status="rejected"],
+.statusLabel[data-status="failed"] {
+  border-color: #873c53;
+  color: #ff9cb8;
+}
+
+.visualFlow {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+}
+
+.visualStepWrap {
+  display: flex;
+  flex: 1 0 132px;
+  align-items: center;
+}
+
+.visualStep {
+  display: grid;
+  min-width: 116px;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-raised);
+}
+
+.visualStep > span {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-high);
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.visualStep strong {
+  overflow: hidden;
+  color: var(--muted-strong);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visualStep[data-state="current"] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 11%, transparent);
+}
+
+.visualStep[data-state="current"] > span {
+  background: var(--blue);
+  color: #06101b;
+}
+
+.visualStep[data-state="complete"] {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--border));
+}
+
+.visualStep[data-state="complete"] > span {
+  background: color-mix(in srgb, var(--teal) 20%, var(--surface-high));
+  color: var(--teal);
+}
+
+.visualStep[data-state="disabled"] {
+  opacity: 0.43;
+}
+
+.connector {
+  flex: 0 0 auto;
+  margin: 0 3px;
+  color: var(--teal);
+}
+
+.orderedEditor {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.editorHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.editorHeading > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorHeading svg {
+  color: var(--blue);
+}
+
+.editorHeading p {
+  max-width: 360px;
+  text-align: right;
+}
+
+.nameField {
+  margin-top: 14px;
+}
+
+.orderedEditor ol {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orderedEditor li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 11px;
+  align-items: center;
+  min-height: 50px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+}
+
+.orderedEditor li[data-state="current"] {
+  border-color: var(--blue);
+}
+
+.orderedEditor li[data-state="disabled"] {
+  opacity: 0.6;
+}
+
+.stepNumber {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--surface-high);
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.stepCopy {
+  display: grid;
+  gap: 2px;
+}
+
+.stepCopy strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.stepCopy small,
+.requiredLabel {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.stepToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.stepToggle input {
+  accent-color: var(--blue);
+}
+
+.saveButton {
+  margin-top: 12px;
+  padding: 0 13px;
+}
+
+.runSummary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.runSummary > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.runSummary span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.runSummary strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actionRow,
+.approvalActions,
+.undoRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.actionRow button,
+.approvalActions button,
+.undoRow button,
+.restoreButton,
+.proposalComposer button {
+  padding: 0 12px;
+}
+
+.primaryAction {
+  border-color: color-mix(in srgb, var(--lime) 48%, var(--border)) !important;
+  background: color-mix(in srgb, var(--lime) 11%, var(--surface-raised)) !important;
+}
+
+.waitingNote {
+  margin: 4px 0;
+  color: var(--lime);
+  font-size: 11px;
+}
+
+.approvalList {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approvalList > li {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-raised);
+}
+
+.approvalList > li[data-status="pending"] {
+  border-color: color-mix(in srgb, var(--lime) 38%, var(--border));
+}
+
+.approvalList > li > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.approvalList > li > header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.approvalList > li > header strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.approvalList > li > header div > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.dnaDiff,
+.promptDiff {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+
+.dnaDiff h3 {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dnaDiff ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dnaDiff li {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.8fr) minmax(80px, 1fr) auto minmax(80px, 1fr);
+  gap: 8px;
+  align-items: center;
+  color: var(--muted-strong);
+  font-size: 10px;
+}
+
+.dnaDiff code {
+  color: var(--blue);
+  font-size: 10px;
+}
+
+.promptDiff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.promptDiff > div {
+  min-width: 0;
+}
+
+.promptDiff span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.promptDiff pre {
+  min-height: 68px;
+  margin: 5px 0 0;
+  overflow: auto;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--muted-strong);
+  font: 10px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.proposalComposer {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.proposalComposer summary {
+  cursor: pointer;
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 680;
+}
+
+.proposalComposer form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.formPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.historyColumn {
+  position: sticky;
+  top: 18px;
+  display: grid;
+  gap: 18px;
+}
+
+.historyColumn > section {
+  padding: 15px;
+}
+
+.restorePicker {
+  margin-top: 14px;
+}
+
+.restoreButton {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.auditList {
+  display: grid;
+  gap: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+  padding-bottom: 13px;
+}
+
+.auditList li > span {
+  position: relative;
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border: 2px solid var(--teal);
+  border-radius: 50%;
+}
+
+.auditList li:not(:last-child) > span::after {
+  position: absolute;
+  top: 8px;
+  bottom: -17px;
+  left: 1px;
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.auditList li > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.auditList strong {
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 660;
+}
+
+.auditList time {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.auditList code {
+  overflow: hidden;
+  color: var(--blue);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading,
+.emptyState {
+  display: grid;
+  min-height: 280px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.loading {
+  grid-template-columns: auto auto;
+}
+
+.emptyState h2,
+.emptyState p {
+  margin: 0;
+}
+
+.emptyState h2 {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.emptyState p {
+  max-width: 430px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+.workflowBar button:disabled,
+.actionRow button:disabled,
+.approvalActions button:disabled,
+.undoRow button:disabled,
+.restoreButton:disabled,
+.proposalComposer button:disabled,
+.saveButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1050px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .historyColumn {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace {
+    padding: 20px 14px 42px;
+  }
+
+  .header,
+  .sectionHeading,
+  .editorHeading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .studioLink {
+    align-self: flex-start;
+  }
+
+  .workflowBar,
+  .createForm,
+  .historyColumn,
+  .runSummary,
+  .formPair,
+  .promptDiff {
+    grid-template-columns: 1fr;
+  }
+
+  .visualFlow {
+    display: grid;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .visualStepWrap {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .connector {
+    transform: rotate(90deg);
+    margin: -2px auto;
+  }
+
+  .editorHeading p {
+    text-align: left;
+  }
+
+  .dnaDiff li {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .dnaDiff code {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studioLink,
+  .workflowBar button,
+  .actionRow button,
+  .approvalActions button,
+  .undoRow button,
+  .restoreButton,
+  .proposalComposer button,
+  .saveButton {
+    transition: none;
+  }
+
+  .spin {
+    animation: none;
+  }
+}

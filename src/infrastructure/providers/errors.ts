@@ -38,10 +38,10 @@ export function normalizeProviderError(error: unknown): GenerationError {
     return { code: "unsafe-response", message: safeMessage(error), retryable: false, cause: error };
   }
   if (status === 401 || status === 403) {
-    return { code: "authentication", message: "Hugging Face authentication failed", retryable: false, cause: error };
+    return { code: "authentication", message: "Provider authentication failed", retryable: false, cause: error };
   }
   if (status === 402) {
-    return { code: "insufficient-credit", message: "Hugging Face credit is unavailable", retryable: false, cause: error };
+    return { code: "insufficient-credit", message: "Provider credit is unavailable", retryable: false, cause: error };
   }
   if (status === 429) {
     return { code: "rate-limit", message: "Provider quota or rate limit was reached", retryable: true, cause: error };

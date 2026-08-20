@@ -1,22 +1,23 @@
-type Brand<Value, Name extends string> = Value & {
-  readonly __brand: Name;
-};
+import type {
+  Brand,
+  IsoDateTime,
+  JsonValue,
+  NamedPresetSize,
+  ProjectId,
+  ReferenceRole,
+} from "@studio/shared-types";
+
+export type {
+  IsoDateTime,
+  JsonValue,
+  ProjectId,
+} from "@studio/shared-types";
 
 export type AssetId = Brand<string, "AssetId">;
 export type AssetVersionId = Brand<string, "AssetVersionId">;
 export type AssetEdgeId = Brand<string, "AssetEdgeId">;
 export type AssetEventId = Brand<string, "AssetEventId">;
-export type ProjectId = Brand<string, "ProjectId">;
 export type CommandId = Brand<string, "CommandId">;
-export type IsoDateTime = Brand<string, "IsoDateTime"> | string;
-
-export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
 
 export type AssetKind =
   | "prompt"
@@ -88,20 +89,7 @@ export interface LabeledAssetPayload {
   metadata: Record<string, JsonValue>;
 }
 
-export type AssetReferenceRole =
-  | "style"
-  | "characterIdentity"
-  | "productIdentity"
-  | "pose"
-  | "composition"
-  | "cameraAngle"
-  | "lighting"
-  | "colorPalette"
-  | "background"
-  | "texture"
-  | "material"
-  | "selectedDetail"
-  | "generalInspiration";
+export type AssetReferenceRole = ReferenceRole;
 
 export type AssetSource =
   | { kind: "local"; content: ContentRef }
@@ -146,7 +134,7 @@ export interface ReusableAssetReferences {
 }
 
 export interface NormalizedReusableControls {
-  presetSize: "square" | "portrait" | "story" | "landscape" | null;
+  presetSize: NamedPresetSize | null;
   outputCount: number | null;
   variationStrength: number | null;
   preserveAssetVersionIds: AssetVersionId[];

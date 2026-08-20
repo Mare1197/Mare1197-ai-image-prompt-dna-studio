@@ -4,6 +4,7 @@ import {
   createProject,
   createReferenceAsset,
   getLocalAssetDetail,
+  loadLocalAssetBinary,
   listLocalAssets,
   localAssetObjectUrl,
   preservePromptDraft,
@@ -33,6 +34,14 @@ describe("local asset feature service", () => {
     });
     expect(reference.objectKey).toMatch(/^\/indexeddb\//);
     expect(await localAssetObjectUrl(reference)).toBe("blob:test-object");
+    const binary = await loadLocalAssetBinary(reference.versionId);
+    expect(binary).toMatchObject({
+      id: reference.versionId,
+      mimeType: "image/png",
+    });
+    expect(Array.from(binary.bytes)).toEqual(
+      Array.from(new TextEncoder().encode("reference-bytes")),
+    );
     await expect(listLocalAssets(["reference"])).resolves.toHaveLength(1);
   });
 

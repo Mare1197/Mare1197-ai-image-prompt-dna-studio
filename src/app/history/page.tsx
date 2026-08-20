@@ -1,5 +1,5 @@
-import { WorkspaceBrowserScreen } from "@/features/assets/workspace-browser-screen";
+import { PromptHistoryWorkspace } from "@/features/history/prompt-history-workspace";
 
 export default function HistoryPage() {
-  return <WorkspaceBrowserScreen mode="history" />;
+  return <PromptHistoryWorkspace />;
 }

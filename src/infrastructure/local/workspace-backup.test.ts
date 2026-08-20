@@ -72,6 +72,29 @@ describe("workspace backup", () => {
     };
     await source.assetHeads.put(head);
     await source.assetVersions.put(version);
+    await source.studioRecords.put({
+      kind: "preset",
+      id: "preset-1",
+      updatedAt: "2026-07-28T00:00:00.000Z",
+      record: {
+        id: "preset-1",
+        kind: "preset",
+        name: "Recovered preset",
+        data: { source: "backup-test" },
+        revision: 1,
+        createdAt: "2026-07-28T00:00:00.000Z",
+        updatedAt: "2026-07-28T00:00:00.000Z",
+        archivedAt: null,
+      },
+    });
+    await source.studioMetadata.put({
+      key: "studio-snapshot",
+      value: {
+        schemaVersion: 1,
+        createdAt: "2026-07-28T00:00:00.000Z",
+      },
+      updatedAt: "2026-07-28T00:00:00.000Z",
+    });
 
     const backup = await createWorkspaceBackup(source, sourceStore);
     const parsed = parseWorkspaceBackup(JSON.stringify(backup));
@@ -83,6 +106,36 @@ describe("workspace backup", () => {
     await expect(
       targetStore.get(restoredVersion!.contentRefs[0].objectKey),
     ).resolves.toEqual(bytes);
+    await expect(
+      target.studioRecords.get(["preset", "preset-1"]),
+    ).resolves.toMatchObject({
+      record: { name: "Recovered preset" },
+    });
+    await expect(
+      target.studioMetadata.get("studio-snapshot"),
+    ).resolves.toMatchObject({
+      value: { schemaVersion: 1 },
+    });
+  });
+
+  it("imports schema version 2 backups with empty Studio repository data", () => {
+    const legacy = {
+      format: "ai-image-command-center-backup",
+      schemaVersion: 2,
+      createdAt: "2026-07-28T00:00:00.000Z",
+      assetHeads: [],
+      assetVersions: [],
+      assetEdges: [],
+      assetEvents: [],
+      generationRuns: [],
+      workspaceRecords: [],
+      binaries: [],
+    };
+    expect(parseWorkspaceBackup(JSON.stringify(legacy))).toMatchObject({
+      schemaVersion: 3,
+      studioRecords: [],
+      studioMetadata: [],
+    });
   });
 
   it("rejects unversioned or foreign JSON files", () => {

@@ -1,4 +1,9 @@
 import type {
+  Brand,
+  NamedPresetSize,
+  ReferenceRole,
+} from "@studio/shared-types";
+import type {
   AssetId,
   AssetVersionId,
   ContentRef,
@@ -6,9 +11,10 @@ import type {
 } from "@/domain/assets/types";
 import type { FinalPromptSnapshot } from "@/domain/prompts/final-prompt";
 
-type Brand<Value, Name extends string> = Value & {
-  readonly __brand: Name;
-};
+export type {
+  NamedPresetSize,
+  ReferenceRole,
+} from "@studio/shared-types";
 
 export type GenerationRunId = Brand<string, "GenerationRunId">;
 export type PreparedGenerationId = Brand<string, "PreparedGenerationId">;
@@ -30,27 +36,6 @@ export type GenerationStatus =
   | "completed"
   | "failed"
   | "cancelled";
-
-export type NamedPresetSize =
-  | "square"
-  | "portrait"
-  | "story"
-  | "landscape";
-
-export type ReferenceRole =
-  | "style"
-  | "characterIdentity"
-  | "productIdentity"
-  | "pose"
-  | "composition"
-  | "cameraAngle"
-  | "lighting"
-  | "colorPalette"
-  | "background"
-  | "texture"
-  | "material"
-  | "selectedDetail"
-  | "generalInspiration";
 
 export interface GenerationControls {
   presetSize: NamedPresetSize;
